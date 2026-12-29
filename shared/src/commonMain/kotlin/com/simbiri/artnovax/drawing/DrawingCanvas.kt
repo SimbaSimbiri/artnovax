@@ -53,7 +53,7 @@ fun DrawingCanvas(
                     if (down.type == PointerType.Touch && !currentAllowTouch) return@awaitEachGesture
 
                     var pointer = down
-                    state.start(down.toPoint(), liveLayer)
+                    state.start(down.toPoint(), liveLayer, down.uptimeMillis)
                     state.showLive()
                     currentOnInput(down)
                     down.consume()
@@ -64,7 +64,7 @@ fun DrawingCanvas(
 
                         if (stylus != null && pointer.type == PointerType.Touch) {
                             state.cancel()
-                            state.start(stylus.toPoint(), liveLayer)
+                            state.start(stylus.toPoint(), liveLayer, stylus.uptimeMillis)
                             state.showLive()
                             pointer = stylus
                             currentOnInput(stylus)
@@ -112,8 +112,8 @@ private fun DrawingState.extendWith(
 ) {
     val pressure = change.pressure.coerceIn(0f, 1f)
 
-    change.historical.forEach { extend(StrokePoint(it.position.x, it.position.y, pressure)) }
-    extend(change.toPoint())
+    change.historical.forEach { extend(StrokePoint(it.position.x, it.position.y, pressure), it.uptimeMillis) }
+    extend(change.toPoint(), change.uptimeMillis)
 }
 
 private fun PointerInputChange.toPoint() = StrokePoint(position.x, position.y, pressure.coerceIn(0f, 1f))

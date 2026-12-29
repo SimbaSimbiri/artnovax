@@ -8,13 +8,13 @@ import kotlin.math.ceil
 import kotlin.math.floor
 
 /**
- * A stroke that is still being drawn. Points from [measuredPoints] on are
- * predicted and may be wrong. Every stroke has its own [id].
+ * A stroke that is still being drawn. Points from [stablePoints] on may
+ * change or be wrong predictions. Every stroke has its own [id].
  */
 internal class LiveStroke(
     val id: Int,
     val stroke: Stroke,
-    val measuredPoints: Int = stroke.points.size,
+    val stablePoints: Int = stroke.points.size,
 )
 
 /**
@@ -38,8 +38,8 @@ internal class LiveStrokePainter {
         previous = current
 
         val changed = if (current != null && before?.id == current.id) {
-            // The last measured segment also changes when a point follows it.
-            val firstChanged = (before.measuredPoints - 2).coerceAtLeast(0)
+            // The last stable segment also changes when a point follows it.
+            val firstChanged = (before.stablePoints - 2).coerceAtLeast(0)
             boundsFrom(before.stroke, firstChanged).union(boundsFrom(current.stroke, firstChanged)).intersect(everything)
         } else {
             everything

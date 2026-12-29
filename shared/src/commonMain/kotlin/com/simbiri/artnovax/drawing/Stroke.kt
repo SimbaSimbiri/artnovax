@@ -14,7 +14,9 @@ enum class DrawingTool {
     ERASER,
 
     /** Removes every stroke it touches as a whole. Never part of a drawing. */
-    STROKE_ERASER,
+    STROKE_ERASER;
+
+    val isEraser: Boolean get() = this == ERASER || this == STROKE_ERASER
 }
 
 /**

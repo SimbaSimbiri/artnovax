@@ -16,8 +16,16 @@ internal interface LiveLayer {
     @Composable
     fun Content(modifier: Modifier)
 
-    /** Shows the [stroke], which may have grown since the last call. */
-    fun show(stroke: Stroke)
+    /**
+     * Shows the [stroke], which may have grown since the last call. Its points
+     * from [stablePoints] on may still change. [measuredPoints] are the same
+     * points before smoothing.
+     */
+    fun show(
+        stroke: Stroke,
+        stablePoints: Int,
+        measuredPoints: List<StrokePoint>,
+    )
 
     /** Hides the stroke together with the next frame of Compose. */
     fun hide()

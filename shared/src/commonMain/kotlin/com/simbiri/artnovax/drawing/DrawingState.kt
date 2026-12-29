@@ -22,7 +22,15 @@ import kotlin.math.hypot
  * the cost of a frame does not grow with the drawing.
  */
 class DrawingState {
-    var tool by mutableStateOf(DrawingTool.PENCIL)
+    private var selectedTool by mutableStateOf(DrawingTool.PENCIL)
+    private var lastBrush = DrawingTool.PENCIL
+
+    var tool: DrawingTool
+        get() = selectedTool
+        set(value) {
+            if (!value.isEraser) lastBrush = value
+            selectedTool = value
+        }
     var color by mutableStateOf(Color.Black)
     var width by mutableStateOf(8f)
 
@@ -43,7 +51,7 @@ class DrawingState {
     private var picture: ImageBitmap? = null
     private var pictureCanvas: Canvas? = null
     private var active: Stroke? = null
-    private val activePoints = ArrayList<StrokePoint>()
+    private val smoother = StrokeSmoother()
     private var pointsInPicture = 0
     private var removal: Removal? = null
 
@@ -63,6 +71,20 @@ class DrawingState {
         redrawPicture()
     }
 
+    /**
+     * Selects a tool, or puts it away when it is already selected: an eraser
+     * gives way to the brush used before, and a brush to the pencil.
+     */
+    fun toggle(
+        choice: DrawingTool,
+    ) {
+        tool = when {
+            tool != choice -> choice
+            choice.isEraser -> lastBrush
+            else -> DrawingTool.PENCIL
+        }
+    }
+
     fun start(
         point: StrokePoint,
     ) = start(point, layer = null)
@@ -70,6 +92,7 @@ class DrawingState {
     internal fun start(
         point: StrokePoint,
         layer: LiveLayer?,
+        timeMillis: Long? = null,
     ) {
         finish()
         if (tool == DrawingTool.STROKE_ERASER) {
@@ -80,22 +103,25 @@ class DrawingState {
 
         // Erasing changes the drawing itself, which a layer above it cannot show.
         liveLayer = layer.takeIf { tool != DrawingTool.ERASER }
-        addPoint(point)
-        active = Stroke(tool, color, width, activePoints)
+        smoother.start(width)
+        addPoint(point, timeMillis)
+        active = Stroke(tool, color, width, smoother.points)
         pointsInPicture = 0
         revision++
     }
 
+    /** The time lets fast strokes become smoother. */
     fun extend(
         point: StrokePoint,
+        timeMillis: Long? = null,
     ) {
         if (removal != null) return removeStrokesUntil(point)
         val stroke = active ?: return
-        addPoint(point)
+        addPoint(point, timeMillis)
         if (liveLayer != null) return
 
         // Long pencil strokes move into the picture bit by bit.
-        val finishedPoints = activePoints.lastIndex
+        val finishedPoints = smoother.stablePoints - 1
         if (stroke.tool == DrawingTool.PENCIL && finishedPoints - pointsInPicture >= MAX_LIVE_POINTS) {
             pictureCanvas?.let { renderer.drawSegments(it, stroke, pointsInPicture, finishedPoints) }
             pointsInPicture = finishedPoints
@@ -106,21 +132,22 @@ class DrawingState {
     /** Keeps the width that the user sees while drawing. */
     private fun addPoint(
         point: StrokePoint,
+        timeMillis: Long?,
     ) {
-        activePoints += if (liveLayer?.showsPressure == false) point.copy(pressure = 1f) else point
+        smoother.add(if (liveLayer?.showsPressure == false) point.copy(pressure = 1f) else point, timeMillis)
     }
 
     /** Shows the points added so far when a [LiveLayer] is in use. */
     internal fun showLive() {
         val stroke = active ?: return
-        liveLayer?.show(stroke)
+        liveLayer?.show(stroke, smoother.stablePoints, smoother.measuredPoints)
     }
 
     fun finish() {
         removal?.let { finishRemoval(it) }
         val stroke = active ?: return
         pictureCanvas?.let { renderer.draw(it, stroke, pointsInPicture) }
-        val complete = stroke.copy(points = activePoints.toList())
+        val complete = stroke.copy(points = smoother.points.toList())
         finished += complete
         changes += Change.Added(complete)
         undone.clear()
@@ -252,7 +279,6 @@ class DrawingState {
         liveLayer?.hide()
         liveLayer = null
         active = null
-        activePoints.clear()
         pointsInPicture = 0
     }
 

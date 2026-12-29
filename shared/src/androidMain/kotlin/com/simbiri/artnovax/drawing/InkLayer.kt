@@ -49,23 +49,28 @@ internal class InkLayer(
         AndroidView(factory = { view }, modifier = modifier)
     }
 
-    override fun show(stroke: Stroke) {
+    /** Ink smooths the measured points itself. */
+    override fun show(
+        stroke: Stroke,
+        stablePoints: Int,
+        measuredPoints: List<StrokePoint>,
+    ) {
         if (!isShown) start(stroke)
         val id = current ?: return
         val now = maxOf(input.eventMillis - startMillis, lastMillis)
         val prediction = input.predict()
 
         view.addToStroke(
-            batchOf(stroke.points, shownPoints, lastMillis, now),
+            batchOf(measuredPoints, shownPoints, lastMillis, now),
             id,
             batchOf(
-                points = listOf(stroke.points.last()) + prediction.points,
+                points = listOf(measuredPoints.last()) + prediction.points,
                 fromIndex = 1,
                 fromMillis = now,
                 toMillis = maxOf(prediction.untilMillis - startMillis, now),
             ),
         )
-        shownPoints = stroke.points.size
+        shownPoints = measuredPoints.size
         lastMillis = now
     }
 

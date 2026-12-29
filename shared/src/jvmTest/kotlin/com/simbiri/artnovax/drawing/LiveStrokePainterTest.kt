@@ -42,7 +42,7 @@ class LiveStrokePainterTest {
             val predicted = listOf(StrokePoint(last.x + 15, last.y - 9, 1f), StrokePoint(last.x + 30, last.y - 25, 1f))
             painter.draw(
                 canvas, SIZE, SIZE,
-                LiveStroke(1, stroke.copy(points = stroke.points.take(count) + predicted), measuredPoints = count),
+                LiveStroke(1, stroke.copy(points = stroke.points.take(count) + predicted), stablePoints = count),
             )
         }
         show(1, stroke, stroke.points.size)

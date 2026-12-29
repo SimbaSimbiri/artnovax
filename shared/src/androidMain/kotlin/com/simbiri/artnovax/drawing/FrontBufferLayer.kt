@@ -54,14 +54,17 @@ internal class FrontBufferLayer(
         AndroidView(factory = { view }, modifier = modifier)
     }
 
-    override fun show(stroke: Stroke) {
+    override fun show(
+        stroke: Stroke,
+        stablePoints: Int,
+        measuredPoints: List<StrokePoint>,
+    ) {
         if (!isShown) {
             isShown = true
             strokeId++
             view.translationX = 0f
         }
-        val measured = stroke.points.toList()
-        latest = LiveStroke(strokeId, stroke.copy(points = measured + input.predict().points), measured.size)
+        latest = LiveStroke(strokeId, stroke.copy(points = stroke.points + input.predict().points), stablePoints)
         requestDraw()
     }
 

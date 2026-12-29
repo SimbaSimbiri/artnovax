@@ -153,6 +153,23 @@ class DrawingStateTest {
     }
 
     @Test
+    fun `selecting a tool twice puts it away`() {
+        state.toggle(DrawingTool.STROKE_ERASER)
+        assertEquals(DrawingTool.STROKE_ERASER, state.tool)
+        state.toggle(DrawingTool.STROKE_ERASER)
+        assertEquals(DrawingTool.PENCIL, state.tool)
+
+        state.toggle(DrawingTool.MARKER)
+        state.toggle(DrawingTool.ERASER)
+        state.toggle(DrawingTool.STROKE_ERASER)
+        state.toggle(DrawingTool.STROKE_ERASER)
+        assertEquals(DrawingTool.MARKER, state.tool)
+
+        state.toggle(DrawingTool.MARKER)
+        assertEquals(DrawingTool.PENCIL, state.tool)
+    }
+
+    @Test
     fun `cancelling removes a long stroke completely`() {
         line(y = 50f)
         val before = pixels()
@@ -235,7 +252,7 @@ class DrawingStateTest {
         @Composable
         override fun Content(modifier: Modifier) = Unit
 
-        override fun show(stroke: Stroke) {
+        override fun show(stroke: Stroke, stablePoints: Int, measuredPoints: List<StrokePoint>) {
             calls += "show ${stroke.points.size}"
         }
 

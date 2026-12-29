@@ -46,6 +46,7 @@ private val COLORS = listOf(
     "Ink" to Color(0xFF2A1B1C), "Burgundy" to Color(0xFF5C1519), "Ochre" to Color(0xFFB9782F), "Blue" to Color(0xFF2F5D8A),
 )
 private val WIDTHS = listOf("Thin" to 6f, "Medium" to 14f, "Wide" to 36f)
+private const val DEFAULT_WIDTH = 14f
 
 /**
  * Temporary screen for choosing how the app draws. Its texts are not
@@ -55,7 +56,7 @@ private val WIDTHS = listOf("Thin" to 6f, "Medium" to 14f, "Wide" to 36f)
 fun DrawingTestScreen(
     onClose: () -> Unit,
 ) {
-    val state = remember { DrawingState().apply { color = COLORS.first().second; width = WIDTHS[1].second } }
+    val state = remember { DrawingState().apply { color = COLORS.first().second; width = DEFAULT_WIDTH } }
     val recorder = remember { DrawingTestRecorder(state) }
     val scope = rememberCoroutineScope()
     var canvasSize by remember { mutableStateOf(IntSize.Zero) }
@@ -72,22 +73,22 @@ fun DrawingTestScreen(
             TextButton(onClick = onClose) { Text("Close") }
             if (availablePens.size > 1) {
                 availablePens.forEach { choice ->
-                    FilterChip(pen == choice, onClick = { pen = choice }, label = { Text(choice.name.toLabel()) })
+                    FilterChip(pen == choice, onClick = { pen = if (pen == choice) availablePens.first() else choice }, label = { Text(choice.name.toLabel()) })
                 }
             }
             DrawingTool.entries.forEach { tool ->
                 FilterChip(
                     selected = state.tool == tool,
-                    onClick = { state.tool = tool },
+                    onClick = { state.toggle(tool) },
                     label = { Text(tool.name.toLabel()) },
                 )
             }
             FilterChip(allowTouch, onClick = { allowTouch = !allowTouch }, label = { Text("Fingers draw") })
             WIDTHS.forEach { (name, width) ->
-                FilterChip(state.width == width, onClick = { state.width = width }, label = { Text(name) })
+                FilterChip(state.width == width, onClick = { state.width = if (state.width == width) DEFAULT_WIDTH else width }, label = { Text(name) })
             }
             COLORS.forEach { (name, color) ->
-                ColorButton(name, color, isSelected = state.color == color, onClick = { state.color = color })
+                ColorButton(name, color, isSelected = state.color == color, onClick = { state.color = if (state.color == color) COLORS.first().second else color })
             }
             TextButton(onClick = state::undo, enabled = state.canUndo) { Text("Undo") }
             TextButton(onClick = state::redo, enabled = state.canRedo) { Text("Redo") }
