@@ -99,9 +99,11 @@ fun SessionListScreen(
 }
 
 @Composable
-private fun SessionCard(
+internal fun SessionCard(
     session: SessionSummary,
     onClick: () -> Unit,
+    /** Why it is suggested. */
+    reason: String? = null,
 ) {
     Card(
         onClick = onClick,
@@ -109,6 +111,9 @@ private fun SessionCard(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
         Column(Modifier.padding(20.dp), Arrangement.spacedBy(8.dp)) {
+            reason?.let {
+                Text(it, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             Text(session.title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
             Text(
                 text = session.tagline ?: session.description,

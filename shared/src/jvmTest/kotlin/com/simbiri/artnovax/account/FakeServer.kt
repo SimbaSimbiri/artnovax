@@ -31,6 +31,8 @@ internal class FakeServer {
     var isEmailVerified = true
     var emailTaken = false
     var renewals = 0
+    var supportSuggested = false
+    var reasons = """[{"code":"SUPPORTS_GOAL","goal":"GROUNDING"},{"code":"A_NEW_REASON","goal":null}]"""
 
     /** Every version of a run that arrived, with its ID. */
     val runs = mutableListOf<Pair<String, String>>()
@@ -89,6 +91,12 @@ internal class FakeServer {
             }
             in sessions.map { "/therapy-sessions/${it.id}" } ->
                 json(sessions.first { path.endsWith("/${it.id}") }.details)
+            "/me/recommendations" -> ifSignedIn(request) {
+                json(
+                    """{"recommenderVersion":"rules-1","personalized":false,"supportSuggested":$supportSuggested,"recommendations":""" +
+                        sessions.joinToString(",", "[", "]") { """{"session":${it.summary},"reasons":$reasons}""" } + "}"
+                )
+            }
             "/me/therapy-runs" -> ifSignedIn(request) {
                 val before = request.url.parameters["startedBefore"]?.let(Instant::parse)
                 val page = storedRuns.values.sortedByDescending { it.first }

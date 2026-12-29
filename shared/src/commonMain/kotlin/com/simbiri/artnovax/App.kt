@@ -32,6 +32,7 @@ import com.simbiri.artnovax.catalog.ui.SessionDetailsViewModel
 import com.simbiri.artnovax.catalog.ui.SessionListScreen
 import com.simbiri.artnovax.catalog.ui.SessionListViewModel
 import com.simbiri.artnovax.home.HomeScreen
+import com.simbiri.artnovax.home.HomeViewModel
 import com.simbiri.artnovax.journey.ui.JourneyScreen
 import com.simbiri.artnovax.journey.ui.JourneyViewModel
 import com.simbiri.artnovax.journey.ui.PastRunScreen
@@ -87,7 +88,16 @@ private fun NavGraphBuilder.mainAreas(
     navController: NavHostController,
     services: AppServices,
 ) {
-    composable<Route.Home> { HomeScreen() }
+    composable<Route.Home> {
+        HomeScreen(
+            model = viewModel {
+                HomeViewModel(services.suggestions, services.catalog, services.accounts, services.runs)
+            },
+            onContinue = { navController.navigate(Route.Player(it.session.id)) },
+            onOpenSession = { navController.navigate(Route.SessionDetails(it)) },
+            onOpenSessions = { navController.openArea(Route.Sessions) },
+        )
+    }
     composable<Route.Sessions> {
         SessionListScreen(
             model = viewModel { SessionListViewModel(services.catalog) },
@@ -147,14 +157,7 @@ private fun WithMainNavigation(
             Destination.entries.forEach { destination ->
                 item(
                     selected = current?.hasRoute(destination.route::class) == true,
-                    onClick = {
-                        navController.navigate(destination.route) {
-                            // Each area keeps its place, and back leads to Home.
-                            popUpTo<Route.Home> { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    },
+                    onClick = { navController.openArea(destination.route) },
                     icon = { Icon(destination.icon, contentDescription = null) },
                     label = { Text(stringResource(destination.label)) },
                 )
@@ -169,4 +172,13 @@ private fun WithMainNavigation(
         contentColor = MaterialTheme.colorScheme.onBackground,
         content = content,
     )
+}
+
+/** Each area keeps its place, and back leads to Home. */
+private fun NavHostController.openArea(
+    area: Route,
+) = navigate(area) {
+    popUpTo<Route.Home> { saveState = true }
+    launchSingleTop = true
+    restoreState = true
 }
