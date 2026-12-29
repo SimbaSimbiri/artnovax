@@ -24,8 +24,7 @@ import androidx.compose.ui.layout.onSizeChanged
  * A stylus always wins: when one touches down, a stroke started by a finger
  * or palm is dropped. [allowTouch] can turn drawing with fingers off.
  *
- * With [fastPen] the current stroke appears with less delay on platforms that
- * support it.
+ * The [pen] should be one of [availablePens].
  *
  * [onInput] receives every change that becomes part of the drawing.
  */
@@ -34,12 +33,12 @@ fun DrawingCanvas(
     state: DrawingState,
     modifier: Modifier = Modifier,
     allowTouch: Boolean = true,
-    fastPen: Boolean = true,
+    pen: Pen = availablePens.first(),
     onInput: (PointerInputChange) -> Unit = {},
 ) {
     val currentAllowTouch by rememberUpdatedState(allowTouch)
     val currentOnInput by rememberUpdatedState(onInput)
-    val liveLayer = if (fastPen) rememberLiveLayer() else null
+    val liveLayer = rememberLiveLayer(pen)
 
     // The current stroke would stay on a layer that is no longer used.
     DisposableEffect(state, liveLayer) { onDispose(state::cancel) }

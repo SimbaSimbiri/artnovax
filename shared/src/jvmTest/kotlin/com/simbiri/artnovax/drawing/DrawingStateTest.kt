@@ -1,6 +1,8 @@
 package com.simbiri.artnovax.drawing
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -187,6 +189,59 @@ class DrawingStateTest {
         state.resize(IntSize(SIZE * 2, SIZE))
 
         assertEquals(1f, pixelAt(100, 100).alpha)
+    }
+
+    @Test
+    fun `a layer shows the stroke until the drawing does`() {
+        val layer = FakeLayer(showsPressure = true)
+        state.start(StrokePoint(20f, 100f, 0.5f), layer)
+        state.extend(StrokePoint(180f, 100f, 0.5f))
+        state.showLive()
+
+        assertEquals(listOf("show 2"), layer.calls)
+        assertEquals(0f, pixelAt(100, 100).alpha)
+
+        state.finish()
+        assertEquals(listOf("show 2", "hide"), layer.calls)
+        assertEquals(1f, pixelAt(100, 100).alpha)
+        assertEquals(setOf(0.5f), state.strokes.single().points.map { it.pressure }.toSet())
+    }
+
+    @Test
+    fun `strokes keep an even width when the layer shows no pressure`() {
+        state.start(StrokePoint(20f, 100f, 0.1f), FakeLayer(showsPressure = false))
+        state.extend(StrokePoint(180f, 100f, 0.6f))
+        state.finish()
+
+        assertEquals(setOf(1f), state.strokes.single().points.map { it.pressure }.toSet())
+    }
+
+    @Test
+    fun `erasers never use the layer`() {
+        val layer = FakeLayer(showsPressure = true)
+        listOf(DrawingTool.ERASER, DrawingTool.STROKE_ERASER).forEach { tool ->
+            state.tool = tool
+            state.start(StrokePoint(20f, 100f), layer)
+            state.showLive()
+            state.finish()
+        }
+        assertEquals(emptyList(), layer.calls)
+    }
+
+    private class FakeLayer(override val showsPressure: Boolean) : LiveLayer {
+        val calls = mutableListOf<String>()
+        override val inputModifier = Modifier
+
+        @Composable
+        override fun Content(modifier: Modifier) = Unit
+
+        override fun show(stroke: Stroke) {
+            calls += "show ${stroke.points.size}"
+        }
+
+        override fun hide() {
+            calls += "hide"
+        }
     }
 
     private fun eraseStrokes(vararg points: StrokePoint) {

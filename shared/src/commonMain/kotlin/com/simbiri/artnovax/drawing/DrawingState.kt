@@ -80,7 +80,7 @@ class DrawingState {
 
         // Erasing changes the drawing itself, which a layer above it cannot show.
         liveLayer = layer.takeIf { tool != DrawingTool.ERASER }
-        activePoints += point
+        addPoint(point)
         active = Stroke(tool, color, width, activePoints)
         pointsInPicture = 0
         revision++
@@ -91,7 +91,7 @@ class DrawingState {
     ) {
         if (removal != null) return removeStrokesUntil(point)
         val stroke = active ?: return
-        activePoints += point
+        addPoint(point)
         if (liveLayer != null) return
 
         // Long pencil strokes move into the picture bit by bit.
@@ -101,6 +101,13 @@ class DrawingState {
             pointsInPicture = finishedPoints
         }
         revision++
+    }
+
+    /** Keeps the width that the user sees while drawing. */
+    private fun addPoint(
+        point: StrokePoint,
+    ) {
+        activePoints += if (liveLayer?.showsPressure == false) point.copy(pressure = 1f) else point
     }
 
     /** Shows the points added so far when a [LiveLayer] is in use. */

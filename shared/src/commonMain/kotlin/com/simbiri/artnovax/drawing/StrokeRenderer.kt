@@ -137,8 +137,10 @@ internal class StrokeRenderer {
     }
 
     private companion object {
-        const val MARKER_ALPHA = 0.4f
         const val MIN_PENCIL_WIDTH = 0.25f
         const val DOT_LENGTH = 0.01f
     }
 }
+
+/** How much a marker covers. */
+internal const val MARKER_ALPHA = 0.4f

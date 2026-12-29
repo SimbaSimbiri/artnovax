@@ -10,6 +10,9 @@ internal interface LiveLayer {
     /** Lets the layer see the input that the canvas receives. */
     val inputModifier: Modifier
 
+    /** False when pressure does not change the width of its strokes. */
+    val showsPressure: Boolean
+
     @Composable
     fun Content(modifier: Modifier)
 
@@ -20,6 +23,8 @@ internal interface LiveLayer {
     fun hide()
 }
 
-/** Null where the platform has nothing faster than Compose. */
+/** Null when Compose itself should show the current stroke. */
 @Composable
-internal expect fun rememberLiveLayer(): LiveLayer?
+internal expect fun rememberLiveLayer(
+    pen: Pen,
+): LiveLayer?
