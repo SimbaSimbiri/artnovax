@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Ivory in dark mode too, because the logo has black letters. -->
+    <style name="Theme.Artnovax.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/ivory</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/app_icon_transparent</item>
+        <item name="postSplashScreenTheme">@style/Theme.Artnovax</item>
+    </style>
+</resources>

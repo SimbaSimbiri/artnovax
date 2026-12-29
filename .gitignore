@@ -41,11 +41,11 @@ local.properties
 *.sqlite-wal
 
 # If you ever pull device DBs into your project for debugging:
-app/**/databases/*.db*
-app/**/databases/*.sqlite*
+**/databases/*.db*
+**/databases/*.sqlite*
 
 # Keep Room exported schemas under version control
-!app/schemas/**
+!shared/schemas/**
 
 # --- Compose compiler optional reports (ignore if you enable them) ---
 compose-metrics/

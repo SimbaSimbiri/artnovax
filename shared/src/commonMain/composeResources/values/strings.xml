@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">ArtNovaX</string>
+    <string name="destination_home">Home</string>
+    <string name="destination_sessions">Sessions</string>
+    <string name="destination_journey">Journey</string>
+    <string name="destination_profile">Me</string>
+    <string name="home_title">A calmer way to create.</string>
+    <string name="home_subtitle">Where art is your rest.</string>
+    <string name="sessions_placeholder">Guided art therapy sessions will appear here.</string>
+    <string name="journey_placeholder">Your streak, time, and mood trend will appear here.</string>
+    <string name="profile_placeholder">Your profile, reminders, and privacy settings will appear here.</string>
+</resources>
