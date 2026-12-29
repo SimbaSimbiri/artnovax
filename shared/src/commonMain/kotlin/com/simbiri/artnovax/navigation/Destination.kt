@@ -42,6 +42,9 @@ sealed interface Route {
     @Serializable
     data class SessionDetails(val id: String) : Route
 
+    @Serializable
+    data class Player(val sessionId: String) : Route
+
     /** Temporary, until the way of drawing is chosen. */
     @Serializable
     data object DrawingTest : Route

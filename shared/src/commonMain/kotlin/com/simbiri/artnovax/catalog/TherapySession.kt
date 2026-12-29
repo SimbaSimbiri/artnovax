@@ -45,6 +45,7 @@ data class SessionStep(
     val id: String,
     val orderIndex: Int,
     val title: String,
+    val instructions: String,
     val whyThisHelps: String,
     val modality: String,
     val estimatedDurationSeconds: Int,

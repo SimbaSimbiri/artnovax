@@ -39,7 +39,14 @@ class DrawingState {
     var canRedo by mutableStateOf(false)
         private set
 
+    var isEmpty by mutableStateOf(true)
+        private set
+
     val strokes: List<Stroke> get() = finished
+
+    /** Grows with every change of [strokes], and never while a stroke is drawn. */
+    var changeCount by mutableIntStateOf(0)
+        private set
 
     private val finished = mutableListOf<Stroke>()
     private val changes = mutableListOf<Change>()
@@ -151,6 +158,7 @@ class DrawingState {
         finished += complete
         changes += Change.Added(complete)
         undone.clear()
+        changeCount++
         endActive()
         changed()
     }
@@ -171,6 +179,7 @@ class DrawingState {
         cancel()
         val change = changes.removeLastOrNull() ?: return
         undone += change
+        changeCount++
 
         when (change) {
             is Change.Added -> {
@@ -185,6 +194,7 @@ class DrawingState {
         cancel()
         val change = undone.removeLastOrNull() ?: return
         changes += change
+        changeCount++
 
         when (change) {
             is Change.Added -> {
@@ -197,12 +207,24 @@ class DrawingState {
     }
 
     fun clear() {
+        cancel()
+        if (finished.isEmpty()) return
+        changes += Change.Removed(finished.toList(), emptyList())
+        undone.clear()
+        changeCount++
+        replaceStrokes(emptyList())
+    }
+
+    /** Opens a saved drawing. Its strokes can be undone one by one. */
+    fun open(
+        strokes: List<Stroke>,
+    ) {
         endActive()
         removal = null
-        finished.clear()
         changes.clear()
         undone.clear()
-        redrawPicture()
+        strokes.mapTo(changes) { Change.Added(it) }
+        replaceStrokes(strokes)
     }
 
     /**
@@ -251,6 +273,7 @@ class DrawingState {
         removal = null
         if (finished.size == current.before.size) return
         changes += Change.Removed(current.before, finished.toList())
+        changeCount++
         undone.clear()
         changed()
     }
@@ -283,6 +306,7 @@ class DrawingState {
     }
 
     private fun changed() {
+        isEmpty = finished.isEmpty()
         canUndo = changes.isNotEmpty()
         canRedo = undone.isNotEmpty()
         revision++

@@ -50,6 +50,17 @@ class ApiClient(
         }
     )
 
+    suspend inline fun <reified B : Any, reified T> put(
+        path: String,
+        body: B,
+        token: String? = null,
+    ): ApiResult<T> = read(
+        send(HttpMethod.Put, path, token) {
+            contentType(ContentType.Application.Json)
+            setBody(body)
+        }
+    )
+
     suspend inline fun <reified T> postWithoutBody(
         path: String,
         token: String? = null,

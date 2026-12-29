@@ -12,6 +12,9 @@ import com.simbiri.artnovax.catalog.SessionSummary
 import com.simbiri.artnovax.catalog.isGone
 import com.simbiri.artnovax.network.ApiError
 import com.simbiri.artnovax.network.ApiResult
+import com.simbiri.artnovax.player.Run
+import com.simbiri.artnovax.player.RunRepository
+import com.simbiri.artnovax.player.RunStatus
 import kotlinx.coroutines.launch
 
 /** What the last attempt to load something from the server led to. */
@@ -56,6 +59,7 @@ class SessionListViewModel(
 
 class SessionDetailsViewModel(
     private val catalog: CatalogRepository,
+    private val runs: RunRepository,
     private val id: String,
 ) : ViewModel() {
     var session by mutableStateOf<SessionDetails?>(null)
@@ -63,8 +67,20 @@ class SessionDetailsViewModel(
     var loading by mutableStateOf(Loading.DONE)
         private set
 
+    /** The run that the user can continue. */
+    var unfinished by mutableStateOf<Run?>(null)
+        private set
+
     init {
         load()
+        viewModelScope.launch { runs.runs.collect { unfinished = runs.unfinishedRun(id) } }
+    }
+
+    /** The old attempt stays in the history of the user. */
+    fun giveUpUnfinished() {
+        val run = unfinished ?: return
+        unfinished = null
+        runs.save(run.change { copy(status = RunStatus.ABANDONED, endedAt = Run.now()) }, thenSync = true)
     }
 
     fun load() {

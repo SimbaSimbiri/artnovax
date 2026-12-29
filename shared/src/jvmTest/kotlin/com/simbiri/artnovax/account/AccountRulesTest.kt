@@ -1,5 +1,6 @@
 package com.simbiri.artnovax.account
 
+import com.simbiri.artnovax.storage.WindowsVault
 import kotlinx.datetime.LocalDate
 import java.io.File
 import kotlin.io.path.createTempDirectory
@@ -37,12 +38,12 @@ class AccountRulesTest {
         val folder = createTempDirectory("artnovax").toFile()
 
         try {
-            val store = WindowsSessionStore(folder)
+            val store = EncryptedSessionStore(folder.path, WindowsVault())
             assertNull(store.load())
             store.save(FakeServer.session(1))
             store.save(FakeServer.session(2))
 
-            assertEquals("refresh-2", WindowsSessionStore(folder).load()?.refreshToken)
+            assertEquals("refresh-2", EncryptedSessionStore(folder.path, WindowsVault()).load()?.refreshToken)
             assertFalse("refresh-2" in File(folder, "session").readBytes().decodeToString())
 
             File(folder, "session").writeText("damaged")
