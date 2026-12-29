@@ -45,6 +45,12 @@ sealed interface Route {
     data class PastRun(val id: String) : Route
 
     @Serializable
+    data object Privacy : Route
+
+    @Serializable
+    data object DeleteAccount : Route
+
+    @Serializable
     data object Home : Route
 
     @Serializable

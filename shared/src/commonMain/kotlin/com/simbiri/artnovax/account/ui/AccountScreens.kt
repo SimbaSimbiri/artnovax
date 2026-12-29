@@ -35,13 +35,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.simbiri.artnovax.account.Account
 import com.simbiri.artnovax.account.AccountRules
+import com.simbiri.artnovax.account.AccountState.SignedOut
 import com.simbiri.artnovax.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun WelcomeScreen(
-    isExpired: Boolean,
+    reason: SignedOut.Reason,
     onSignUp: () -> Unit,
     onLogIn: () -> Unit,
 ) {
@@ -69,7 +70,11 @@ fun WelcomeScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        if (isExpired) FormMessage(Res.string.session_expired, isError = false)
+        when (reason) {
+            SignedOut.Reason.NONE -> Unit
+            SignedOut.Reason.EXPIRED -> FormMessage(Res.string.session_expired, false, TextAlign.Center)
+            SignedOut.Reason.DELETED -> FormMessage(Res.string.account_deleted, false, TextAlign.Center)
+        }
 
         val buttonModifier = Modifier.widthIn(max = 320.dp).fillMaxWidth().heightIn(min = 52.dp)
         Button(onClick = onSignUp, modifier = buttonModifier) { Text(stringResource(Res.string.sign_up)) }
@@ -239,6 +244,7 @@ fun ResetPasswordScreen(
 fun ProfileScreen(
     account: Account,
     onConfirmEmail: () -> Unit,
+    onOpenPrivacy: () -> Unit,
     onLogOut: () -> Unit,
 ) {
     FormScreen(account.firstName ?: stringResource(Res.string.destination_profile)) {
@@ -248,7 +254,7 @@ fun ProfileScreen(
             FormMessage(Res.string.email_not_confirmed, isError = false)
             Button(onClick = onConfirmEmail) { Text(stringResource(Res.string.confirm_email)) }
         }
-        FormText(stringResource(Res.string.profile_placeholder))
+        OutlinedButton(onClick = onOpenPrivacy) { Text(stringResource(Res.string.privacy)) }
         OutlinedButton(onClick = onLogOut) { Text(stringResource(Res.string.log_out)) }
     }
 }

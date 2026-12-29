@@ -7,6 +7,7 @@ import com.simbiri.artnovax.home.SuggestionRepository
 import com.simbiri.artnovax.journey.JourneyRepository
 import com.simbiri.artnovax.network.ApiClient
 import com.simbiri.artnovax.player.RunRepository
+import com.simbiri.artnovax.privacy.PrivacyRepository
 import com.simbiri.artnovax.storage.Vault
 import io.ktor.client.engine.HttpClientEngine
 import kotlinx.coroutines.CoroutineScope
@@ -36,4 +37,5 @@ class AppServices(
     val runs = RunRepository(client, accounts, storage, scope)
     val journey = JourneyRepository(client, accounts, runs)
     val suggestions = SuggestionRepository(client, accounts)
+    val privacy = PrivacyRepository(client, accounts, runs)
 }

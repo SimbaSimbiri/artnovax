@@ -62,6 +62,11 @@ internal class AccountApi(
         token: String,
     ): ApiResult<Unit> = client.post("/me/email-verification/confirm", CodeDto(code), token)
 
+    suspend fun deleteAccount(
+        password: String,
+        token: String,
+    ): ApiResult<Unit> = client.post("/me/deletion", DeletionDto(password), token)
+
     suspend fun sendPasswordCode(emailAddress: String): ApiResult<Unit> =
         client.post("/auth/password-reset", EmailDto(emailAddress))
 
@@ -76,6 +81,9 @@ internal class AccountApi(
 
     @Serializable
     private class RefreshTokenDto(val refreshToken: String)
+
+    @Serializable
+    private class DeletionDto(val currentPassword: String)
 
     @Serializable
     private class CodeDto(val code: String)

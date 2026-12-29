@@ -71,7 +71,7 @@ class AccountRepositoryTest {
         server.endSession()
         accounts.updateAccount()
 
-        assertEquals(AccountState.SignedOut(isExpired = true), accounts.expect<AccountState.SignedOut>())
+        assertEquals(AccountState.SignedOut(AccountState.SignedOut.Reason.EXPIRED), accounts.expect<AccountState.SignedOut>())
         assertNull(store.load())
     }
 

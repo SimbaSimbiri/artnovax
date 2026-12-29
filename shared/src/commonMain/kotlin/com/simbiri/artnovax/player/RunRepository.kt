@@ -156,6 +156,15 @@ class RunRepository(
         files?.delete(userId, runId)
     }
 
+    /** Removes everything about a user from this device. */
+    suspend fun forgetUser(userId: String) = syncing.withLock {
+        writing.withLock {
+            mutableRuns.update { all -> all.filterValues { it.userId != userId } }
+            files?.deleteAll(userId)
+        }
+        Unit
+    }
+
     suspend fun savedHistory(userId: String): List<PastRun>? = writing.withLock { files?.readHistory(userId) }
 
     suspend fun saveHistory(

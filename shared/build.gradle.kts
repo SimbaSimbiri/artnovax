@@ -47,6 +47,7 @@ kotlin {
             implementation(libs.ktor.serialization.json)
         }
         androidMain.dependencies {
+            implementation(libs.androidx.activity.compose)
             implementation(libs.ktor.client.okhttp)
             implementation(libs.androidx.graphics.core)
             implementation(libs.androidx.motionprediction)
