@@ -3,6 +3,7 @@ package com.simbiri.artnovax.account
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
+import com.simbiri.artnovax.storage.AtomicFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -19,7 +20,7 @@ import javax.crypto.spec.GCMParameterSpec
 class KeystoreSessionStore(
     context: Context,
 ) : SessionStore {
-    private val file = SessionFile(context.noBackupFilesDir.path)
+    private val file = AtomicFile(context.noBackupFilesDir.path, "session")
 
     override suspend fun load(): Session? = withContext(Dispatchers.IO) {
         try {

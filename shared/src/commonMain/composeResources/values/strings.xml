@@ -6,7 +6,6 @@
     <string name="destination_profile">Me</string>
     <string name="home_title">A calmer way to create.</string>
     <string name="home_subtitle">Where art is your rest.</string>
-    <string name="sessions_placeholder">Guided art therapy sessions will appear here.</string>
     <string name="journey_placeholder">Your streak, time, and mood trend will appear here.</string>
     <string name="profile_placeholder">Your profile, reminders, and privacy settings will appear here.</string>
 
@@ -60,4 +59,56 @@
     <string name="error_email_taken">This email already has an account. Log in or reset your password.</string>
     <string name="error_code">The code is wrong or has expired.</string>
     <string name="error_code_requests">You asked for several codes. Use the last one, or try again later.</string>
+
+    <string name="sessions_none">There are no sessions yet. Please look again soon.</string>
+    <string name="session_gone">This session is no longer available.</string>
+    <string name="session_supports">Can support</string>
+    <string name="session_good_to_know">Good to know before you start</string>
+    <string name="session_steps">Steps</string>
+    <string name="step_why">Why this helps: %1$s</string>
+    <string name="step_optional">can be skipped</string>
+    <string name="minutes">%1$d min</string>
+    <plurals name="steps">
+        <item quantity="one">%1$d step</item>
+        <item quantity="other">%1$d steps</item>
+    </plurals>
+    <string name="saved_copy_offline">You are offline. This is what we saved last time.</string>
+    <string name="saved_copy_failed">We could not update this. It may be out of date.</string>
+    <string name="try_again">Try again</string>
+
+    <string name="goal_grounding">Grounding</string>
+    <string name="goal_stress_relief">Stress relief</string>
+    <string name="goal_emotional_processing">Working through feelings</string>
+    <string name="goal_relaxation">Relaxation</string>
+    <string name="goal_focus">Focus</string>
+    <string name="goal_mindfulness">Mindfulness</string>
+    <string name="goal_self_expression">Self-expression</string>
+    <string name="goal_cognitive_rehabilitation">Memory and thinking</string>
+    <string name="goal_sleep_support">Sleep</string>
+
+    <string name="intensity_gentle">Gentle</string>
+    <string name="intensity_moderate">Moderate</string>
+    <string name="intensity_intense">Intense</string>
+
+    <string name="caution_high_emotional_intensity">Can bring up strong feelings</string>
+    <string name="caution_trauma">Touches on trauma</string>
+    <string name="caution_grief">Touches on grief and loss</string>
+    <string name="caution_breath_holding">Includes holding your breath</string>
+    <string name="caution_flashing_visuals">Includes flashing images</string>
+    <string name="caution_loud_audio">Includes loud sounds</string>
+    <string name="caution_physical_movement">Includes physical movement</string>
+    <string name="caution_other">May not suit everyone. Stop at any time if it does not feel right.</string>
+
+    <string name="activity_breathing">Breathing</string>
+    <string name="activity_prompt">Prompt</string>
+    <string name="activity_drawing">Drawing</string>
+    <string name="activity_doodling">Doodling</string>
+    <string name="activity_painting">Painting</string>
+    <string name="activity_reflection">Reflection</string>
+    <string name="activity_journaling">Writing</string>
+    <string name="activity_poetry">Poetry</string>
+    <string name="activity_affirmation">Affirmation</string>
+    <string name="activity_guided_audio">Audio</string>
+    <string name="activity_guided_video">Video</string>
+    <string name="activity_other">Activity</string>
 </resources>

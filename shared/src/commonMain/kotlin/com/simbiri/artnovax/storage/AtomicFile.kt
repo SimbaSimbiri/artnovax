@@ -1,4 +1,4 @@
-package com.simbiri.artnovax.account
+package com.simbiri.artnovax.storage
 
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
@@ -6,12 +6,13 @@ import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.readByteArray
 
 /** Replaces its content in one step, so a crash never leaves half a file. */
-internal class SessionFile(
+internal class AtomicFile(
     folder: String,
+    name: String,
 ) {
     private val parent = Path(folder)
-    private val file = Path(folder, "session")
-    private val replacement = Path(folder, "session.new")
+    private val file = Path(folder, name)
+    private val replacement = Path(folder, "$name.new")
 
     fun read(): ByteArray? =
         if (SystemFileSystem.exists(file)) SystemFileSystem.source(file).buffered().use { it.readByteArray() } else null

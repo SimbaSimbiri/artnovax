@@ -25,13 +25,14 @@ class AppNavigationTest {
         onNodeWithText("A calmer way to create.").assertIsDisplayed()
 
         listOf(
-            "Sessions" to "Guided art therapy sessions will appear here.",
+            "Sessions" to "Grounding Through Color",
             "Journey" to "Your streak, time, and mood trend will appear here.",
             "Me" to "Your profile, reminders, and privacy settings will appear here.",
             "Home" to "A calmer way to create.",
         ).forEach { (label, content) ->
             navigationItem(label).performClick()
             navigationItem(label).assertIsSelected()
+            waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText(content)).fetchSemanticsNodes().isNotEmpty() }
             onNodeWithText(content).assertIsDisplayed()
         }
     }

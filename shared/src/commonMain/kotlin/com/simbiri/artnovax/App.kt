@@ -7,9 +7,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,18 +26,24 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.simbiri.artnovax.drawingtest.DrawingTestScreen
 import com.simbiri.artnovax.account.Account
 import com.simbiri.artnovax.account.AccountState
 import com.simbiri.artnovax.account.ui.ProfileScreen
 import com.simbiri.artnovax.account.ui.accountScreens
 import com.simbiri.artnovax.account.ui.follow
+import com.simbiri.artnovax.catalog.CatalogRepository
+import com.simbiri.artnovax.catalog.ui.SessionDetailsScreen
+import com.simbiri.artnovax.catalog.ui.SessionDetailsViewModel
+import com.simbiri.artnovax.catalog.ui.SessionListScreen
+import com.simbiri.artnovax.catalog.ui.SessionListViewModel
 import com.simbiri.artnovax.home.HomeScreen
 import com.simbiri.artnovax.navigation.Destination
 import com.simbiri.artnovax.navigation.Route
 import com.simbiri.artnovax.resources.Res
 import com.simbiri.artnovax.resources.journey_placeholder
-import com.simbiri.artnovax.resources.sessions_placeholder
 import com.simbiri.artnovax.theme.ArtNovaXTheme
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
@@ -69,7 +75,16 @@ fun App(
                         account = (state as? AccountState.SignedIn)?.account,
                         onConfirmEmail = { navController.navigate(Route.ConfirmEmail) },
                         onLogOut = { scope.launch { accounts.logOut() } },
+                        catalog = services.catalog,
+                        onOpenSession = { navController.navigate(Route.SessionDetails(it)) },
                         onOpenDrawingTest = { navController.navigate(Route.DrawingTest) },
+                    )
+                }
+                composable<Route.SessionDetails> { entry ->
+                    val id = entry.toRoute<Route.SessionDetails>().id
+                    SessionDetailsScreen(
+                        model = viewModel { SessionDetailsViewModel(services.catalog, id) },
+                        onBack = { navController.popBackStack() },
                     )
                 }
                 composable<Route.DrawingTest> {
@@ -88,6 +103,8 @@ private fun MainAreas(
     account: Account?,
     onConfirmEmail: () -> Unit,
     onLogOut: () -> Unit,
+    catalog: CatalogRepository,
+    onOpenSession: (id: String) -> Unit,
     onOpenDrawingTest: () -> Unit,
 ) {
     val navController = rememberNavController()
@@ -116,9 +133,11 @@ private fun MainAreas(
         NavHost(navController, startDestination = Route.Home) {
             composable<Route.Home> { HomeScreen() }
             composable<Route.Sessions> {
-                Placeholder(Res.string.sessions_placeholder) {
-                    OutlinedButton(onClick = onOpenDrawingTest) { Text("Drawing test") }
-                }
+                SessionListScreen(
+                    model = viewModel { SessionListViewModel(catalog) },
+                    onOpen = { onOpenSession(it.id) },
+                    footer = { TextButton(onClick = onOpenDrawingTest) { Text("Drawing test") } },
+                )
             }
             composable<Route.Journey> { Placeholder(Res.string.journey_placeholder) }
             composable<Route.Profile> { account?.let { ProfileScreen(it, onConfirmEmail, onLogOut) } }
@@ -130,7 +149,6 @@ private fun MainAreas(
 @Composable
 private fun Placeholder(
     text: StringResource,
-    action: @Composable () -> Unit = {},
 ) {
     Column(
         modifier = Modifier.fillMaxSize().safeDrawingPadding(),
@@ -144,6 +162,5 @@ private fun Placeholder(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        action()
     }
 }
