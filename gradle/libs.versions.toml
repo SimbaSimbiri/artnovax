@@ -9,6 +9,8 @@ android-targetSdk = "36"
 activity = "1.13.1"
 splashscreen = "1.2.0"
 ink = "1.0.0"
+graphics = "1.0.4"
+motionprediction = "1.0.0"
 compose = "1.13.0"
 compose-material3 = "1.13.0"
 compose-icons = "1.7.3"
@@ -19,6 +21,8 @@ serialization = "1.13.0"
 [libraries]
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
 androidx-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "splashscreen" }
+androidx-graphics-core = { module = "androidx.graphics:graphics-core", version.ref = "graphics" }
+androidx-motionprediction = { module = "androidx.input:input-motionprediction", version.ref = "motionprediction" }
 androidx-ink-authoring = { module = "androidx.ink:ink-authoring-compose", version.ref = "ink" }
 androidx-ink-brush = { module = "androidx.ink:ink-brush", version.ref = "ink" }
 androidx-ink-rendering = { module = "androidx.ink:ink-rendering", version.ref = "ink" }

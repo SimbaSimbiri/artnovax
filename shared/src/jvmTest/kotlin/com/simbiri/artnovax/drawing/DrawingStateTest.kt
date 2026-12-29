@@ -56,8 +56,73 @@ class DrawingStateTest {
     }
 
     @Test
+    fun `the stroke eraser removes whole strokes in one step`() {
+        listOf(50f, 100f, 150f).forEach { line(y = it) }
+        val complete = pixels()
+
+        // One fast movement across the first two lines.
+        eraseStrokes(StrokePoint(100f, 20f), StrokePoint(100f, 120f))
+        assertEquals(listOf(150f), state.strokes.map { it.points.first().y })
+        assertEquals(0f, pixelAt(30, 50).alpha)
+        assertEquals(0f, pixelAt(170, 100).alpha)
+
+        state.undo()
+        assertEquals(complete, pixels())
+        assertEquals(listOf(50f, 100f, 150f), state.strokes.map { it.points.first().y })
+
+        state.redo()
+        assertEquals(1, state.strokes.size)
+        state.undo()
+        repeat(3) { state.undo() }
+        assertFalse(state.canUndo)
+    }
+
+    @Test
+    fun `the stroke eraser leaves other strokes and undo alone when it touches nothing`() {
+        line(y = 50f)
+        state.undo()
+        line(y = 150f)
+        state.undo()
+
+        eraseStrokes(StrokePoint(100f, 80f), StrokePoint(120f, 90f))
+
+        assertTrue(state.canRedo)
+        assertFalse(state.canUndo)
+    }
+
+    @Test
+    fun `the stroke eraser ignores parts that were already rubbed out`() {
+        line(y = 100f)
+        state.tool = DrawingTool.ERASER
+        state.width = 60f
+        state.start(StrokePoint(100f, 100f))
+        state.finish()
+
+        eraseStrokes(StrokePoint(100f, 100f))
+        assertEquals(2, state.strokes.size)
+
+        eraseStrokes(StrokePoint(40f, 100f))
+        assertEquals(listOf(DrawingTool.ERASER), state.strokes.map { it.tool })
+    }
+
+    @Test
+    fun `cancelling the stroke eraser brings everything back`() {
+        line(y = 100f)
+        val before = pixels()
+        state.tool = DrawingTool.STROKE_ERASER
+        state.start(StrokePoint(100f, 100f))
+        assertEquals(0, state.strokes.size)
+
+        state.cancel()
+
+        assertEquals(before, pixels())
+        state.undo()
+        assertFalse(state.canUndo)
+    }
+
+    @Test
     fun `a stroke looks the same while drawing and afterwards`() {
-        DrawingTool.entries.forEach { tool ->
+        (DrawingTool.entries - DrawingTool.STROKE_ERASER).forEach { tool ->
             state.clear()
             line(y = 100f)
             state.tool = tool
@@ -122,6 +187,14 @@ class DrawingStateTest {
         state.resize(IntSize(SIZE * 2, SIZE))
 
         assertEquals(1f, pixelAt(100, 100).alpha)
+    }
+
+    private fun eraseStrokes(vararg points: StrokePoint) {
+        state.tool = DrawingTool.STROKE_ERASER
+        state.width = 6f
+        state.start(points.first())
+        points.drop(1).forEach(state::extend)
+        state.finish()
     }
 
     private fun line(y: Float, tool: DrawingTool = DrawingTool.PENCIL, width: Float = 6f) {

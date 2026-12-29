@@ -3,7 +3,9 @@ package com.simbiri.artnovax.drawing
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
@@ -22,6 +24,9 @@ import androidx.compose.ui.layout.onSizeChanged
  * A stylus always wins: when one touches down, a stroke started by a finger
  * or palm is dropped. [allowTouch] can turn drawing with fingers off.
  *
+ * With [fastPen] the current stroke appears with less delay on platforms that
+ * support it.
+ *
  * [onInput] receives every change that becomes part of the drawing.
  */
 @Composable
@@ -29,21 +34,28 @@ fun DrawingCanvas(
     state: DrawingState,
     modifier: Modifier = Modifier,
     allowTouch: Boolean = true,
+    fastPen: Boolean = true,
     onInput: (PointerInputChange) -> Unit = {},
 ) {
     val currentAllowTouch by rememberUpdatedState(allowTouch)
     val currentOnInput by rememberUpdatedState(onInput)
+    val liveLayer = if (fastPen) rememberLiveLayer() else null
+
+    // The current stroke would stay on a layer that is no longer used.
+    DisposableEffect(state, liveLayer) { onDispose(state::cancel) }
 
     Box(
         modifier
             .onSizeChanged(state::resize)
-            .pointerInput(state) {
+            .then(liveLayer?.inputModifier ?: Modifier)
+            .pointerInput(state, liveLayer) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     if (down.type == PointerType.Touch && !currentAllowTouch) return@awaitEachGesture
 
                     var pointer = down
-                    state.start(down.toPoint())
+                    state.start(down.toPoint(), liveLayer)
+                    state.showLive()
                     currentOnInput(down)
                     down.consume()
 
@@ -53,7 +65,8 @@ fun DrawingCanvas(
 
                         if (stylus != null && pointer.type == PointerType.Touch) {
                             state.cancel()
-                            state.start(stylus.toPoint())
+                            state.start(stylus.toPoint(), liveLayer)
+                            state.showLive()
                             pointer = stylus
                             currentOnInput(stylus)
                             stylus.consume()
@@ -68,6 +81,7 @@ fun DrawingCanvas(
 
                         if (change.pressed) {
                             state.extendWith(change)
+                            state.showLive()
                             currentOnInput(change)
                             change.consume()
                         } else {
@@ -77,11 +91,17 @@ fun DrawingCanvas(
                         }
                     }
                 }
-            }
-            // The eraser needs a layer of its own.
-            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-            .drawBehind { state.draw(drawContext.canvas) },
-    )
+            },
+    ) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                // The eraser needs a layer of its own.
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .drawBehind { state.draw(drawContext.canvas) },
+        )
+        liveLayer?.Content(Modifier.fillMaxSize())
+    }
 }
 
 /**

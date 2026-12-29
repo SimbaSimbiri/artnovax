@@ -68,6 +68,7 @@ fun DrawingTestScreen(
     val scope = rememberCoroutineScope()
     var canvasSize by remember { mutableStateOf(IntSize.Zero) }
     var allowTouch by remember { mutableStateOf(true) }
+    var fastPen by remember { mutableStateOf(true) }
     var showComparison by remember { mutableStateOf(false) }
 
     LaunchedEffect(recorder) { recorder.watchHandDrawing() }
@@ -87,10 +88,11 @@ fun DrawingTestScreen(
                     FilterChip(
                         selected = state.tool == tool,
                         onClick = { state.tool = tool },
-                        label = { Text(tool.name.lowercase().replaceFirstChar(Char::uppercase)) },
+                        label = { Text(tool.name.lowercase().replace('_', ' ').replaceFirstChar(Char::uppercase)) },
                     )
                 }
                 FilterChip(allowTouch, onClick = { allowTouch = !allowTouch }, label = { Text("Fingers draw") })
+                FilterChip(fastPen, onClick = { fastPen = !fastPen }, label = { Text("Fast pen") })
             }
             WIDTHS.forEach { (name, width) ->
                 FilterChip(state.width == width, onClick = { state.width = width }, label = { Text(name) })
@@ -125,6 +127,7 @@ fun DrawingTestScreen(
                     state = state,
                     modifier = canvasModifier,
                     allowTouch = allowTouch && !recorder.isRunning,
+                    fastPen = fastPen,
                     onInput = recorder::onInput,
                 )
             }
