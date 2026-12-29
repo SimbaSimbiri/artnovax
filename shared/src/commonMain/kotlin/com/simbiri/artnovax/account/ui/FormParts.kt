@@ -47,6 +47,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.simbiri.artnovax.resources.Res
 import com.simbiri.artnovax.resources.back
@@ -202,12 +203,14 @@ internal val EightDigits = InputTransformation {
 internal fun FormMessage(
     message: StringResource?,
     isError: Boolean = true,
+    textAlign: TextAlign = TextAlign.Start,
 ) {
     if (message == null) return
     Text(
         text = stringResource(message),
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         style = MaterialTheme.typography.bodyMedium,
+        textAlign = textAlign,
         color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
     )
 }

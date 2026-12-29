@@ -31,6 +31,9 @@ internal class FakeServer {
     var isEmailVerified = true
     var emailTaken = false
     var renewals = 0
+    var isPersonalized = false
+    var avoided = """{"avoid":["OTHER"]}"""
+    var deletionPlan = """{"canDelete":true,"blockingCommunities":[],"deletedCommunities":[],"authoredContentKept":0}"""
     var supportSuggested = false
     var reasons = """[{"code":"SUPPORTS_GOAL","goal":"GROUNDING"},{"code":"A_NEW_REASON","goal":null}]"""
 
@@ -116,6 +119,27 @@ internal class FakeServer {
                     run + mapOf("id" to JsonPrimitive(id), "sessionTitle" to JsonPrimitive("Stored"), "activeSeconds" to JsonPrimitive(seconds))
                 ).toString()
                 json("{}")
+            }
+            "/me/consents" -> ifSignedIn(request) {
+                json("""[{"type":"PERSONALIZATION","granted":$isPersonalized,"decidedAt":null},{"type":"ANALYTICS","granted":true}]""")
+            }
+            "/me/consents/PERSONALIZATION" -> ifSignedIn(request) {
+                isPersonalized = "true" in body
+                json("{}")
+            }
+            "/me/content-preferences" -> ifSignedIn(request) {
+                if (request.method == HttpMethod.Put) avoided = body
+                json(avoided)
+            }
+            "/me/export" -> ifSignedIn(request) { json("""{"profile":{"firstName":"Ada"},"therapyRuns":[]}""") }
+            "/me/deletion" -> ifSignedIn(request) {
+                when {
+                    request.method == HttpMethod.Get -> json(deletionPlan)
+                    PASSWORD in body -> respond("", HttpStatusCode.NoContent)
+                    else -> respond(
+                        """{"code":"CURRENT_PASSWORD_NOT_VERIFIED","message":"No."}""", HttpStatusCode.Forbidden, JSON,
+                    )
+                }
             }
             "/auth/password-reset" -> respond("", HttpStatusCode.Accepted)
             else -> if (path.startsWith("/therapy-sessions/")) {

@@ -17,7 +17,7 @@ fun NavGraphBuilder.accountScreens(
     navController: NavHostController,
     accounts: AccountRepository,
     account: () -> Account?,
-    isExpired: () -> Boolean,
+    signedOutReason: () -> AccountState.SignedOut.Reason,
 ) {
     // Replaces the form, which has done its part.
     val logInInstead = { emailAddress: String ->
@@ -26,7 +26,7 @@ fun NavGraphBuilder.accountScreens(
 
     composable<Route.Welcome> {
         WelcomeScreen(
-            isExpired = isExpired(),
+            reason = signedOutReason(),
             onSignUp = { navController.navigate(Route.SignUp) },
             onLogIn = { navController.navigate(Route.LogIn()) },
         )

@@ -6,7 +6,6 @@
     <string name="destination_profile">Me</string>
     <string name="home_title">A calmer way to create.</string>
     <string name="home_subtitle">Where art is your rest.</string>
-    <string name="profile_placeholder">Your profile, reminders, and privacy settings will appear here.</string>
 
     <string name="sign_up">Create account</string>
     <string name="log_in">Log in</string>
@@ -244,4 +243,24 @@
     <string name="reason_evening">Good for the evening</string>
     <string name="reason_new">New for you</string>
     <string name="reason_goal">Can support %1$s</string>
+
+    <string name="privacy">Privacy and data</string>
+    <string name="privacy_not_saved">We could not save your last change. Please try again.</string>
+    <string name="privacy_suggestions">Suggestions</string>
+    <string name="privacy_personalize">Use my past sessions and moods</string>
+    <string name="privacy_personalize_text">Then we can suggest what helped you before. Nobody else sees this, and you can turn it off at any time.</string>
+    <string name="privacy_avoid">Topics to avoid</string>
+    <string name="privacy_avoid_text">We do not suggest sessions with what you choose here. The full list still shows them.</string>
+    <string name="privacy_data">Your data</string>
+    <string name="privacy_data_text">Download everything that your account contains. Drawings and what you write in steps are only on your device and not in the file.</string>
+    <string name="privacy_download">Download my data</string>
+    <string name="privacy_downloaded">Your data has been saved.</string>
+    <string name="delete_account">Delete my account</string>
+    <string name="delete_account_text">This deletes your account, your sessions, moods and notes, and the drawings on this device. It cannot be undone. If you want to keep something, download your data first.</string>
+    <string name="delete_account_communities">These communities have no other members and are deleted too:</string>
+    <string name="delete_account_blocked">You own communities with other members. Give them to someone else first:</string>
+    <string name="delete_account_password">To make sure that it is really you.</string>
+    <string name="delete_account_forever">Delete forever</string>
+    <string name="account_deleted">Your account has been deleted. Take good care of yourself.</string>
+    <string name="error_password">The password is not correct. After several wrong tries, wait a few minutes.</string>
 </resources>

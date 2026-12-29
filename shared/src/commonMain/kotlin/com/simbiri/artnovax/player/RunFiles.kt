@@ -32,6 +32,11 @@ internal class RunFiles(
         attempt { AtomicFile(folder(userId), name).delete() }
     }
 
+    fun deleteAll(userId: String) {
+        names(userId).forEach { name -> attempt { AtomicFile(folder(userId), name).delete() } }
+        attempt { SystemFileSystem.delete(Path(folder(userId)), mustExist = false) }
+    }
+
     fun readHistory(userId: String): List<PastRun>? = read(userId, HISTORY)
         ?.let { attempt { json.decodeFromString<List<PastRun>>(it) } }
 

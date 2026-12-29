@@ -41,6 +41,10 @@ import com.simbiri.artnovax.navigation.Destination
 import com.simbiri.artnovax.navigation.Route
 import com.simbiri.artnovax.player.ui.PlayerScreen
 import com.simbiri.artnovax.player.ui.PlayerViewModel
+import com.simbiri.artnovax.privacy.DeleteAccountScreen
+import com.simbiri.artnovax.privacy.DeleteAccountViewModel
+import com.simbiri.artnovax.privacy.PrivacyScreen
+import com.simbiri.artnovax.privacy.PrivacyViewModel
 import com.simbiri.artnovax.theme.ArtNovaXTheme
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -66,7 +70,9 @@ fun App(
                     navController = navController,
                     accounts = services.accounts,
                     account = { (state as? AccountState.SignedIn)?.account },
-                    isExpired = { (state as? AccountState.SignedOut)?.isExpired == true },
+                    signedOutReason = {
+                        (state as? AccountState.SignedOut)?.reason ?: AccountState.SignedOut.Reason.NONE
+                    },
                 )
                 mainAreas(navController, services)
                 composable<Route.Profile> {
@@ -74,11 +80,13 @@ fun App(
                         ProfileScreen(
                             account = it.account,
                             onConfirmEmail = { navController.navigate(Route.ConfirmEmail) },
+                            onOpenPrivacy = { navController.navigate(Route.Privacy) },
                             onLogOut = { scope.launch { services.accounts.logOut() } },
                         )
                     }
                 }
                 sessionScreens(navController, services)
+                privacyScreens(navController, services)
             }
         }
     }
@@ -135,6 +143,25 @@ private fun NavGraphBuilder.sessionScreens(
         val id = entry.toRoute<Route.PastRun>().id
         PastRunScreen(
             model = viewModel { PastRunViewModel(services.journey, services.runs, id) },
+            onBack = { navController.popBackStack() },
+        )
+    }
+}
+
+private fun NavGraphBuilder.privacyScreens(
+    navController: NavHostController,
+    services: AppServices,
+) {
+    composable<Route.Privacy> {
+        PrivacyScreen(
+            model = viewModel { PrivacyViewModel(services.privacy) },
+            onDeleteAccount = { navController.navigate(Route.DeleteAccount) },
+            onBack = { navController.popBackStack() },
+        )
+    }
+    composable<Route.DeleteAccount> {
+        DeleteAccountScreen(
+            model = viewModel { DeleteAccountViewModel(services.privacy) },
             onBack = { navController.popBackStack() },
         )
     }

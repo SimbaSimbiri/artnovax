@@ -1,5 +1,6 @@
 package com.simbiri.artnovax.account
 
+import com.simbiri.artnovax.account.AccountState.SignedOut.Reason
 import com.simbiri.artnovax.network.ApiClient
 import com.simbiri.artnovax.network.ApiError
 import com.simbiri.artnovax.network.ApiResult
@@ -17,8 +18,18 @@ sealed interface AccountState {
     /** The device has not been asked for a session yet. */
     data object Unknown : AccountState
 
-    /** [isExpired] when the server ended the session, not the user. */
-    data class SignedOut(val isExpired: Boolean = false) : AccountState
+    data class SignedOut(val reason: Reason = Reason.NONE) : AccountState {
+        enum class Reason {
+            /** The user logged out or never logged in. */
+            NONE,
+
+            /** The server ended the session. */
+            EXPIRED,
+
+            /** The user deleted the account. */
+            DELETED,
+        }
+    }
 
     /** [isFresh] when the user just logged in, not when the app started. */
     data class SignedIn(val account: Account, val isFresh: Boolean = false) : AccountState
@@ -81,9 +92,29 @@ class AccountRepository(
     /** Works offline too; the server is then told nothing. */
     suspend fun logOut() {
         val ended = withContext(NonCancellable) {
-            mutex.withLock { session.also { forget(isExpired = false) } }
+            mutex.withLock { session.also { forget(Reason.NONE) } }
         } ?: return
         scope.launch { api.logOut(ended.refreshToken) }
+    }
+
+    /**
+     * Deletes the account for good. [beforeSignOut] removes what this device
+     * keeps about the user, and only runs once the server has succeeded.
+     */
+    suspend fun deleteAccount(
+        password: String,
+        beforeSignOut: suspend (userId: String) -> Unit,
+    ): ApiResult<Unit> {
+        val userId = mutex.withLock { session?.account?.userId } ?: return ApiResult.Failure(ApiError.Unauthorized)
+        val result = authorized { api.deleteAccount(password, it) }
+
+        if (result is ApiResult.Success) {
+            withContext(NonCancellable) {
+                beforeSignOut(userId)
+                mutex.withLock { forget(Reason.DELETED) }
+            }
+        }
+        return result
     }
 
     suspend fun sendEmailCode(): ApiResult<Unit> = authorized { api.sendEmailCode(it) }
@@ -157,7 +188,7 @@ class AccountRepository(
                 }
                 is ApiResult.Failure -> {
                     val error = result.error
-                    if (error is ApiError.Unauthorized || error is ApiError.Rejected) forget(isExpired = true)
+                    if (error is ApiError.Unauthorized || error is ApiError.Rejected) forget(Reason.EXPIRED)
                     result
                 }
             }
@@ -186,11 +217,11 @@ class AccountRepository(
     }
 
     private suspend fun forget(
-        isExpired: Boolean,
+        reason: Reason,
     ) {
         session = null
         store.clear()
-        mutableState.value = AccountState.SignedOut(isExpired)
+        mutableState.value = AccountState.SignedOut(reason)
     }
 
     private fun CurrentUserDto.toAccount() = Account(id, emailAddress, accountName, firstName, emailVerified)

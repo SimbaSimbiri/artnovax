@@ -26,7 +26,7 @@ class AppNavigationTest {
         listOf(
             "Sessions" to "Grounding Through Color",
             "Journey" to "Your journey begins with your first session. Nothing here is a competition.",
-            "Me" to "Your profile, reminders, and privacy settings will appear here.",
+            "Me" to "Privacy and data",
             "Home" to "Suggested for you",
         ).forEach { (label, content) ->
             navigationItem(label).performClick()
