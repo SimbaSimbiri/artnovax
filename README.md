@@ -59,33 +59,38 @@ For the first version (MVP), ArtNovaX will focus on:
 
 ## 🧱 Tech Stack
 
-Planned core stack:
+- **Kotlin** and **Compose Multiplatform** for every platform
+- Android phones and tablets, and Windows desktop; iOS and macOS follow after the beta
+- **Ktor** backend: [artnovax-ktor](https://github.com/SimbaSimbiri/artnovax-ktor)
 
-- **Client App**
-    - Kotlin + **Compose Multiplatform** (Android first; later iOS/desktop/web)
-    - Focus on tablet + stylus, but usable on phone
-    - On-device ML via TensorFlow Lite (emotion recognition, optional)
+```text
+shared/      screens, theme, navigation, and everything not tied to a platform
+androidApp/  Android start-up, icon, and splash screen
+desktopApp/  the desktop window and installer
+```
 
-- **Backend**
-    - **Ktor** (Kotlin) for API layer
-    - Hosted on **AWS** (e.g. Elastic Beanstalk / ECS / Lambda, TBD)
-    - Data storage: TBD (e.g. DynamoDB / PostgreSQL), with strong encryption practices
+The theme follows [artnovax.org](https://artnovax.org): burgundy on ivory, with
+Fraunces for headings and Inter for text. Both fonts are under the SIL Open Font
+License; see `licenses/`.
 
-- **ML / AI**
-    - Python for model training & experimentation (emotion recognition, recommendation logic)
-    - Exported models served on-device (TFLite) or via Ktor (for non-sensitive tasks)
+---
+
+## 🚀 Running the App
+
+Open the project in Android Studio Rabbit 2 (2026.2.2) or later and run `androidApp`, or use:
+
+```text
+./gradlew :androidApp:installDebug   install on a connected Android device
+./gradlew :desktopApp:run            open the desktop app
+./gradlew :shared:jvmTest            run the tests
+```
+
+GitHub runs the tests and builds both apps for every pull request.
 
 ---
 
 ## 🚦 Status
 
-**Current phase:** Requirements & design (proposal, concept note, user stories, system requirements).  
-**Next phase:** Set up repo structure + implement:
-
-1. Basic Compose UI shell (navigation, theme, full-screen session container)
-2. Minimal session engine with a single guided module (e.g. “Grounding Through Color”)
-3. First pass of drawing canvas on Android
-4. Ktor backend skeleton + simple module fetch
-
-We’re using an **incremental, agile** approach — shipping small vertical slices and refining based on continuous feedback.
-
+The foundation is in place: shared theme, navigation that adapts to phones,
+tablets, and desktop windows, and tests. Next is a drawing canvas, measured on
+real devices.

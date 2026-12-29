@@ -1,0 +1,162 @@
+package com.simbiri.artnovax.drawing
+
+import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.unit.IntSize
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class DrawingStateTest {
+    // Compose prepares its graphics when the first scene is created.
+    init {
+        ImageComposeScene(width = 1, height = 1).close()
+    }
+
+    private val state = DrawingState().apply { resize(IntSize(SIZE, SIZE)) }
+
+    @Test
+    fun `sixty strokes can be undone and redone`() {
+        repeat(60) { line(y = 5f + it * 3) }
+        val complete = pixels()
+
+        repeat(60) { state.undo() }
+        assertFalse(state.canUndo)
+        assertEquals(setOf(Color.Transparent), pixels().toSet())
+
+        repeat(60) { state.redo() }
+        assertFalse(state.canRedo)
+        assertEquals(complete, pixels())
+    }
+
+    @Test
+    fun `a new stroke forgets what was undone`() {
+        line(y = 20f)
+        state.undo()
+        line(y = 40f)
+
+        assertFalse(state.canRedo)
+        assertEquals(1, state.strokes.size)
+    }
+
+    @Test
+    fun `the eraser removes strokes and undo brings them back`() {
+        line(y = 100f)
+        assertEquals(1f, pixelAt(100, 100).alpha)
+
+        line(y = 100f, tool = DrawingTool.ERASER, width = 30f)
+        assertEquals(0f, pixelAt(100, 100).alpha)
+
+        state.undo()
+        assertEquals(1f, pixelAt(100, 100).alpha)
+    }
+
+    @Test
+    fun `a stroke looks the same while drawing and afterwards`() {
+        DrawingTool.entries.forEach { tool ->
+            state.clear()
+            line(y = 100f)
+            state.tool = tool
+            state.width = 20f
+            curve().forEachIndexed { index, point -> if (index == 0) state.start(point) else state.extend(point) }
+            val live = pixels()
+
+            state.finish()
+            assertClose(live, pixels(), "$tool finished")
+            state.undo()
+            state.redo()
+            assertClose(live, pixels(), "$tool redrawn")
+        }
+    }
+
+    @Test
+    fun `marker strokes do not darken where they cross themselves`() {
+        state.tool = DrawingTool.MARKER
+        state.color = Color.Black
+        state.width = 20f
+        state.start(StrokePoint(40f, 100f))
+        listOf(StrokePoint(160f, 100f), StrokePoint(40f, 100f), StrokePoint(160f, 100f)).forEach(state::extend)
+        state.finish()
+
+        assertEquals(0.4f, pixelAt(100, 100).alpha, absoluteTolerance = 0.02f)
+    }
+
+    @Test
+    fun `cancelling removes a long stroke completely`() {
+        line(y = 50f)
+        val before = pixels()
+
+        state.start(StrokePoint(10f, 150f))
+        repeat(600) { state.extend(StrokePoint(10f + it % 180, 150f)) }
+        state.cancel()
+
+        assertEquals(before, pixels())
+        assertEquals(1, state.strokes.size)
+    }
+
+    @Test
+    fun `a tap leaves a dot and pressure changes the width`() {
+        state.width = 20f
+        state.start(StrokePoint(30f, 30f))
+        state.finish()
+        assertTrue(pixelAt(30, 30).alpha > 0.9f)
+
+        fun thickness(pressure: Float): Int {
+            state.clear()
+            state.start(StrokePoint(20f, 100f, pressure))
+            (1..10).forEach { state.extend(StrokePoint(20f + it * 16, 100f, pressure)) }
+            state.finish()
+            return (0 until SIZE).count { pixelAt(100, it).alpha > 0.5f }
+        }
+        assertEquals(20, thickness(1f), "full pressure")
+        assertTrue(thickness(0.2f) in 7..9)
+    }
+
+    @Test
+    fun `resizing keeps the drawing`() {
+        line(y = 100f)
+        state.resize(IntSize(SIZE * 2, SIZE))
+
+        assertEquals(1f, pixelAt(100, 100).alpha)
+    }
+
+    private fun line(y: Float, tool: DrawingTool = DrawingTool.PENCIL, width: Float = 6f) {
+        state.tool = tool
+        state.width = width
+        state.start(StrokePoint(20f, y))
+        (1..8).forEach { state.extend(StrokePoint(20f + it * 20, y)) }
+        state.finish()
+    }
+
+    /** Longer than the part that is kept outside the picture. */
+    private fun curve() = List(400) {
+        val angle = it / 20.0
+        StrokePoint(
+            x = (100 + 70 * kotlin.math.cos(angle)).toFloat(),
+            y = (100 + 60 * kotlin.math.sin(angle * 1.3)).toFloat(),
+            pressure = (it % 50) / 50f,
+        )
+    }
+
+    private fun image() = ImageBitmap(SIZE, SIZE).also { state.draw(Canvas(it)) }
+
+    private fun pixelAt(x: Int, y: Int) = image().toPixelMap()[x, y]
+
+    private fun pixels(): List<Color> = image().toPixelMap().let { map ->
+        List(SIZE * SIZE) { map[it % SIZE, it / SIZE] }
+    }
+
+    /** Smoothed edges may differ slightly where segments meet. */
+    private fun assertClose(expected: List<Color>, actual: List<Color>, name: String) {
+        val different = expected.zip(actual).count { (first, second) -> kotlin.math.abs(first.alpha - second.alpha) > 0.15f }
+        assertTrue(different < SIZE * SIZE / 1_000, "$name: $different pixels differ")
+    }
+
+    private companion object {
+        const val SIZE = 200
+    }
+}

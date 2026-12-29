@@ -19,5 +19,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Artnovax"
-include(":app")
+rootProject.name = "ArtNovaX"
+include(":shared", ":androidApp", ":desktopApp")
