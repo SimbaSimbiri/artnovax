@@ -5,16 +5,21 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
@@ -38,8 +43,6 @@ import androidx.compose.ui.unit.dp
 import com.simbiri.artnovax.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-
-private val PAPER = Color(0xFFFFFDFA)
 
 /** Colours that go with the theme and stay apart on paper. */
 enum class Ink(
@@ -66,55 +69,75 @@ enum class LineWidth(
     WIDE(36f, Res.string.width_wide),
 }
 
-/** The canvas with everything needed to draw on it. */
+/**
+ * The canvas with everything needed to draw on it.
+ *
+ * In wide windows [header], tools and [footer] are beside the page, because
+ * height is what a drawing lacks there. Otherwise they are above and below.
+ */
 @Composable
 fun DrawingBoard(
     state: DrawingState,
     modifier: Modifier = Modifier,
+    header: @Composable () -> Unit = {},
+    footer: @Composable () -> Unit = {},
 ) {
     var pen by rememberSaveable { mutableStateOf(availablePens.first()) }
 
-    Column(modifier) {
-        ToolRow {
-            DrawingTool.entries.forEach { tool ->
-                FilterChip(
-                    selected = state.tool == tool,
-                    onClick = { state.toggle(tool) },
-                    label = { Text(stringResource(tool.label)) },
-                )
+    BoxWithConstraints(modifier) {
+        if (maxWidth > maxHeight && maxWidth >= SIDE_BY_SIDE_WIDTH) {
+            Row(Modifier.fillMaxSize(), Arrangement.spacedBy(16.dp)) {
+                Column(Modifier.width(SIDE_WIDTH).fillMaxHeight()) {
+                    Column(
+                        modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        header()
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Tools(state) }
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Actions(state, pen) { pen = it } }
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) { Inks(state) }
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Widths(state) }
+                    }
+                    footer()
+                }
+                Page(state, pen, Modifier.weight(1f).fillMaxHeight().padding(bottom = 12.dp))
             }
-            TextButton(onClick = state::undo, enabled = state.canUndo) { Text(stringResource(Res.string.undo)) }
-            TextButton(onClick = state::redo, enabled = state.canRedo) { Text(stringResource(Res.string.redo)) }
-            TextButton(onClick = state::clear, enabled = !state.isEmpty) { Text(stringResource(Res.string.clear)) }
-            if (availablePens.size > 1) PenMenu(pen, onChoose = { pen = it })
+        } else {
+            Column(Modifier.fillMaxSize()) {
+                header()
+                ToolRow {
+                    Tools(state)
+                    Actions(state, pen) { pen = it }
+                }
+                ToolRow {
+                    Inks(state)
+                    Widths(state)
+                }
+                Page(state, pen, Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp))
+                footer()
+            }
         }
-        ToolRow {
-            Ink.entries.forEach { ink ->
-                InkButton(ink, isSelected = state.color == ink.color, onClick = { state.color = ink.color })
-            }
-            LineWidth.entries.forEach { width ->
-                FilterChip(
-                    selected = state.width == width.pixels,
-                    onClick = {
-                        state.width = if (state.width == width.pixels) LineWidth.MEDIUM.pixels else width.pixels
-                    },
-                    label = { Text(stringResource(width.label)) },
-                )
-            }
-        }
-        val description = stringResource(Res.string.drawing_area)
-        DrawingCanvas(
-            state = state,
-            modifier = Modifier
-                .padding(top = 8.dp)
-                .fillMaxWidth()
-                .weight(1f)
-                .clip(MaterialTheme.shapes.medium)
-                .background(PAPER)
-                .semantics { contentDescription = description },
-            pen = pen,
-        )
     }
+}
+
+@Composable
+private fun Page(
+    state: DrawingState,
+    pen: Pen,
+    modifier: Modifier,
+) {
+    val description = stringResource(Res.string.drawing_area)
+    DrawingCanvas(
+        state = state,
+        modifier = modifier
+            .clip(MaterialTheme.shapes.medium)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .semantics { contentDescription = description },
+        pen = pen,
+    )
 }
 
 /** Scrolls sideways on phones, which leaves more room for the drawing. */
@@ -127,6 +150,50 @@ private fun ToolRow(
     verticalAlignment = Alignment.CenterVertically,
     content = content,
 )
+
+@Composable
+private fun Tools(
+    state: DrawingState,
+) = DrawingTool.entries.forEach { tool ->
+    FilterChip(
+        selected = state.tool == tool,
+        onClick = { state.toggle(tool) },
+        label = { Text(stringResource(tool.label)) },
+    )
+}
+
+@Composable
+private fun Actions(
+    state: DrawingState,
+    pen: Pen,
+    onChoosePen: (Pen) -> Unit,
+) {
+    TextButton(onClick = state::undo, enabled = state.canUndo) { Text(stringResource(Res.string.undo)) }
+    TextButton(onClick = state::redo, enabled = state.canRedo) { Text(stringResource(Res.string.redo)) }
+    TextButton(onClick = state::clear, enabled = !state.isEmpty) { Text(stringResource(Res.string.clear)) }
+    if (state.isZoomed) {
+        TextButton(onClick = state::showWholePage) { Text(stringResource(Res.string.show_all)) }
+    }
+    if (availablePens.size > 1) PenMenu(pen, onChoosePen)
+}
+
+@Composable
+private fun Inks(
+    state: DrawingState,
+) = Ink.entries.forEach { ink ->
+    InkButton(ink, isSelected = state.color == ink.color, onClick = { state.color = ink.color })
+}
+
+@Composable
+private fun Widths(
+    state: DrawingState,
+) = LineWidth.entries.forEach { width ->
+    FilterChip(
+        selected = state.width == width.pixels,
+        onClick = { state.width = if (state.width == width.pixels) LineWidth.MEDIUM.pixels else width.pixels },
+        label = { Text(stringResource(width.label)) },
+    )
+}
 
 @Composable
 private fun PenMenu(
@@ -191,3 +258,6 @@ private val Pen.label: StringResource
         Pen.FAST -> Res.string.pen_fast
         Pen.ANDROID_INK -> Res.string.pen_android_ink
     }
+
+private val SIDE_BY_SIDE_WIDTH = 600.dp
+private val SIDE_WIDTH = 280.dp

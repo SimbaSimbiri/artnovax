@@ -1,7 +1,7 @@
 package com.simbiri.artnovax.player
 
 import com.simbiri.artnovax.Storage
-import com.simbiri.artnovax.drawing.Stroke
+import com.simbiri.artnovax.journey.PastRun
 import com.simbiri.artnovax.storage.AtomicFile
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
@@ -19,22 +19,38 @@ internal class RunFiles(
     fun readRuns(
         userId: String,
     ): List<Run> = names(userId).filter { it.endsWith(RUN) }.mapNotNull { name ->
-        read(userId, name)?.let { json.decodeFromString<Run>(it) }
+        read(userId, name)?.let { attempt { json.decodeFromString<Run>(it) } }
     }
 
     fun write(run: Run) = write(run.userId, run.id + RUN, json.encodeToString(run))
 
+    /** Removes the run together with its drawings. */
+    fun delete(
+        userId: String,
+        runId: String,
+    ) = names(userId).filter { it.startsWith("$runId.") }.forEach { name ->
+        attempt { AtomicFile(folder(userId), name).delete() }
+    }
+
+    fun readHistory(userId: String): List<PastRun>? = read(userId, HISTORY)
+        ?.let { attempt { json.decodeFromString<List<PastRun>>(it) } }
+
+    fun writeHistory(
+        userId: String,
+        history: List<PastRun>,
+    ) = write(userId, HISTORY, json.encodeToString(history))
+
     fun readDrawing(
         run: Run,
         stepId: String,
-    ): List<Stroke>? = read(run.userId, drawingName(run, stepId))
-        ?.let { json.decodeFromString<DrawingFile>(it).toStrokes() }
+    ): Drawing? = read(run.userId, drawingName(run, stepId))
+        ?.let { attempt { json.decodeFromString<DrawingFile>(it).toDrawing() } }
 
     fun writeDrawing(
         run: Run,
         stepId: String,
-        strokes: List<Stroke>,
-    ) = write(run.userId, drawingName(run, stepId), json.encodeToString(DrawingFile.of(strokes)))
+        drawing: Drawing,
+    ) = write(run.userId, drawingName(run, stepId), json.encodeToString(DrawingFile.of(drawing)))
 
     private fun drawingName(run: Run, stepId: String) = "${run.id}.$stepId.drawing"
 
@@ -68,5 +84,6 @@ internal class RunFiles(
 
     private companion object {
         const val RUN = ".run"
+        const val HISTORY = "history"
     }
 }

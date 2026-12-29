@@ -15,6 +15,7 @@ import com.simbiri.artnovax.drawing.DrawingTool
 import com.simbiri.artnovax.drawing.Ink
 import com.simbiri.artnovax.drawing.LineWidth
 import com.simbiri.artnovax.network.ApiResult
+import com.simbiri.artnovax.player.Drawing
 import com.simbiri.artnovax.player.Run
 import com.simbiri.artnovax.player.RunRepository
 import com.simbiri.artnovax.player.RunStage
@@ -186,8 +187,7 @@ class PlayerViewModel(
 
         if (step.activity.isDrawn) {
             val state = DrawingState().apply { prepareFor(step) }
-            val strokes = runs.drawing(current, step.id)
-            if (strokes.isNotEmpty()) state.open(strokes)
+            runs.drawing(current, step.id)?.takeIf { it.strokes.isNotEmpty() }?.let { state.open(it.strokes, it.page) }
             savedChanges = state.changeCount
             drawing = state
         }
@@ -209,7 +209,7 @@ class PlayerViewModel(
         val step = current.step ?: return
         if (state.changeCount == savedChanges) return
         savedChanges = state.changeCount
-        runs.saveDrawing(current, step.id, state.strokes.toList())
+        runs.saveDrawing(current, step.id, Drawing(state.strokes.toList(), state.pageSize))
     }
 
     @OptIn(FlowPreview::class)

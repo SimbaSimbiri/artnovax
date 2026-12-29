@@ -4,9 +4,10 @@ import com.simbiri.artnovax.Storage
 import com.simbiri.artnovax.account.AccountRepository
 import com.simbiri.artnovax.account.AccountState
 import com.simbiri.artnovax.catalog.SessionDetails
-import com.simbiri.artnovax.drawing.Stroke
+import com.simbiri.artnovax.journey.PastRun
 import com.simbiri.artnovax.network.ApiClient
 import com.simbiri.artnovax.network.ApiResult
+import com.simbiri.artnovax.network.isNotFound
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,8 +46,11 @@ class RunRepository(
 
     /** Only one write at a time, so that an older one never comes last. */
     private val writing = Mutex()
+
+    /** A run must not be sent while it is being deleted. */
+    private val syncing = Mutex()
     private val syncRequests = Channel<Unit>(Channel.CONFLATED)
-    private val drawings = mutableMapOf<String, List<Stroke>>()
+    private val drawings = mutableMapOf<String, Drawing>()
 
     init {
         scope.launch {
@@ -89,17 +93,17 @@ class RunRepository(
     suspend fun drawing(
         run: Run,
         stepId: String,
-    ): List<Stroke> = writing.withLock { drawings[run.id + stepId] ?: files?.readDrawing(run, stepId) }.orEmpty()
+    ): Drawing? = writing.withLock { drawings[run.id + stepId] ?: files?.readDrawing(run, stepId) }
 
     /** Drawings stay on the device. */
     fun saveDrawing(
         run: Run,
         stepId: String,
-        strokes: List<Stroke>,
+        drawing: Drawing,
     ) {
         scope.launch {
             writing.withLock {
-                if (files == null) drawings[run.id + stepId] = strokes else files.writeDrawing(run, stepId, strokes)
+                if (files == null) drawings[run.id + stepId] = drawing else files.writeDrawing(run, stepId, drawing)
             }
         }
     }
@@ -118,12 +122,48 @@ class RunRepository(
         userId: String,
     ): Nothing {
         while (true) {
-            runs.value.values.filter { it.userId == userId && it.isWaitingForSync }.forEach { sync(it) }
+            sync(userId)
             withTimeoutOrNull(RETRY_AFTER) { syncRequests.receive() }
         }
     }
 
-    private suspend fun sync(
+    /** Sends everything that the server does not know yet. */
+    suspend fun sync(
+        userId: String,
+    ) = syncing.withLock {
+        runs.value.values.filter { it.userId == userId && it.isWaitingForSync }.forEach { send(it) }
+    }
+
+    /** Deletes a run everywhere. Needs the server, so that it cannot come back. */
+    suspend fun delete(
+        userId: String,
+        runId: String,
+    ): ApiResult<Unit> = syncing.withLock {
+        val result = accounts.authorized { token -> client.delete<Unit>("/me/therapy-runs/$runId", token) }
+        // It may never have been sent, or be deleted on another device already.
+        if (result is ApiResult.Failure && !result.isNotFound()) return result
+
+        forget(userId, runId)
+        ApiResult.Success(Unit)
+    }
+
+    /** Removes a run from this device only. */
+    suspend fun forget(
+        userId: String,
+        runId: String,
+    ) = writing.withLock {
+        mutableRuns.update { it - runId }
+        files?.delete(userId, runId)
+    }
+
+    suspend fun savedHistory(userId: String): List<PastRun>? = writing.withLock { files?.readHistory(userId) }
+
+    suspend fun saveHistory(
+        userId: String,
+        history: List<PastRun>,
+    ) = writing.withLock { files?.writeHistory(userId, history) }
+
+    private suspend fun send(
         run: Run,
     ) {
         val result = accounts.authorized { token ->

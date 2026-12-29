@@ -56,7 +56,6 @@ import org.jetbrains.compose.resources.stringResource
 fun SessionListScreen(
     model: SessionListViewModel,
     onOpen: (SessionSummary) -> Unit,
-    footer: @Composable () -> Unit = {},
 ) {
     // Also when the user comes back later, because sessions may have changed.
     LaunchedEffect(model) { model.load() }
@@ -96,7 +95,6 @@ fun SessionListScreen(
                 }
             }
         }
-        item(span = { GridItemSpan(maxLineSpan) }) { footer() }
     }
 }
 
@@ -272,7 +270,7 @@ private fun Facts(
 
 /** Tells that what is shown may be out of date. */
 @Composable
-private fun SavedCopyNote(
+internal fun SavedCopyNote(
     loading: Loading,
     onRetry: () -> Unit,
 ) {
@@ -291,7 +289,7 @@ private fun SavedCopyNote(
 }
 
 @Composable
-private fun NothingToShow(
+internal fun NothingToShow(
     loading: Loading,
     onRetry: () -> Unit,
 ) = when (loading) {
@@ -304,7 +302,7 @@ private fun NothingToShow(
 }
 
 @Composable
-private fun Message(
+internal fun Message(
     text: StringResource,
     onRetry: (() -> Unit)? = null,
 ) {

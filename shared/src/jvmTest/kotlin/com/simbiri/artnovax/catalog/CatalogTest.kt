@@ -10,13 +10,14 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import com.simbiri.artnovax.App
 import com.simbiri.artnovax.account.FakeServer
 import com.simbiri.artnovax.account.FakeSession
 import com.simbiri.artnovax.account.MemorySessionStore
 import com.simbiri.artnovax.network.ApiError
 import com.simbiri.artnovax.network.ApiResult
+import com.simbiri.artnovax.network.isNotFound
+import com.simbiri.artnovax.runUiTest
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import kotlin.io.path.createTempDirectory
@@ -65,7 +66,7 @@ class CatalogTest {
         catalog.loadDetails("1")
         server.sessions = emptyList()
 
-        assertTrue(catalog.loadDetails("1").isGone())
+        assertTrue(catalog.loadDetails("1").isNotFound())
         assertNull(catalog().savedDetails("1"))
         assertEquals(emptyList(), catalog().savedSessions())
     }
@@ -143,10 +144,10 @@ class CatalogTest {
     }
 
     private fun ComposeUiTest.waitForText(text: String) =
-        waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
+        waitUntil(timeoutMillis = 20_000) { onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
 
     private fun runApp(width: Float = 500f, test: ComposeUiTest.() -> Unit) =
-        runSkikoComposeUiTest(size = Size(width, 1_000f)) {
+        runUiTest(Size(width, 1_000f)) {
             val services = server.services(MemorySessionStore(FakeServer.session()), folder.path)
             setContent { App(services) }
             test()

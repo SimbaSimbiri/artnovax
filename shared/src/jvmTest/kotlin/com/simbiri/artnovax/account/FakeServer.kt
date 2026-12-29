@@ -10,10 +10,19 @@ import io.ktor.client.engine.mock.toByteArray
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.delay
 import kotlinx.io.IOException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlin.time.Instant
 
 /** Behaves like the ArtNovaX server for one user. */
 internal class FakeServer {
@@ -25,6 +34,9 @@ internal class FakeServer {
 
     /** Every version of a run that arrived, with its ID. */
     val runs = mutableListOf<Pair<String, String>>()
+
+    /** What the history consists of, by ID. */
+    val storedRuns = mutableMapOf<String, Pair<Instant, String>>()
     var sessions = listOf(FakeSession("1", "Grounding Through Color", listOf("GROUNDING", "STRESS_RELIEF")))
 
     /** The tokens end in a number that grows with every renewal. */
@@ -77,8 +89,24 @@ internal class FakeServer {
             }
             in sessions.map { "/therapy-sessions/${it.id}" } ->
                 json(sessions.first { path.endsWith("/${it.id}") }.details)
+            "/me/therapy-runs" -> ifSignedIn(request) {
+                val before = request.url.parameters["startedBefore"]?.let(Instant::parse)
+                val page = storedRuns.values.sortedByDescending { it.first }
+                    .filter { before == null || it.first < before }.take(100)
+                json(page.joinToString(",", "[", "]") { it.second })
+            }
             in runPaths(path) -> ifSignedIn(request) {
-                runs += path.substringAfterLast("/") to body
+                val id = path.substringAfterLast("/")
+                if (request.method == HttpMethod.Delete) {
+                    if (storedRuns.remove(id) == null) return@ifSignedIn error(404, "NOT_FOUND", "Not here.")
+                    return@ifSignedIn respond("", HttpStatusCode.NoContent)
+                }
+                runs += id to body
+                val run = Json.parseToJsonElement(body).jsonObject
+                val seconds = run.getValue("modules").jsonArray.sumOf { it.jsonObject.getValue("activeSeconds").jsonPrimitive.int }
+                storedRuns[id] = Instant.parse(run.getValue("startedAt").jsonPrimitive.content) to JsonObject(
+                    run + mapOf("id" to JsonPrimitive(id), "sessionTitle" to JsonPrimitive("Stored"), "activeSeconds" to JsonPrimitive(seconds))
+                ).toString()
                 json("{}")
             }
             "/auth/password-reset" -> respond("", HttpStatusCode.Accepted)

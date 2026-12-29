@@ -9,9 +9,9 @@ import com.simbiri.artnovax.catalog.CatalogRepository
 import com.simbiri.artnovax.catalog.Goal
 import com.simbiri.artnovax.catalog.SessionDetails
 import com.simbiri.artnovax.catalog.SessionSummary
-import com.simbiri.artnovax.catalog.isGone
 import com.simbiri.artnovax.network.ApiError
 import com.simbiri.artnovax.network.ApiResult
+import com.simbiri.artnovax.network.isNotFound
 import com.simbiri.artnovax.player.Run
 import com.simbiri.artnovax.player.RunRepository
 import com.simbiri.artnovax.player.RunStatus
@@ -96,9 +96,9 @@ class SessionDetailsViewModel(
     }
 }
 
-private fun ApiResult<*>.toLoading(): Loading = when {
+internal fun ApiResult<*>.toLoading(): Loading = when {
     this is ApiResult.Success -> Loading.DONE
-    isGone() -> Loading.GONE
+    isNotFound() -> Loading.GONE
     this == ApiResult.Failure(ApiError.Offline) -> Loading.OFFLINE
     else -> Loading.FAILED
 }

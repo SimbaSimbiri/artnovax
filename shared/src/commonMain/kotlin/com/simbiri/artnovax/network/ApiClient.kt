@@ -61,6 +61,11 @@ class ApiClient(
         }
     )
 
+    suspend inline fun <reified T> delete(
+        path: String,
+        token: String? = null,
+    ): ApiResult<T> = read(send(HttpMethod.Delete, path, token) {})
+
     suspend inline fun <reified T> postWithoutBody(
         path: String,
         token: String? = null,

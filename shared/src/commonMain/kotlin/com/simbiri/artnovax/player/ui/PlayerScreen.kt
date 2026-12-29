@@ -173,40 +173,55 @@ private fun ColumnScope.StepStage(
         return
     }
 
+    val buttons = @Composable { StepButtons(step, run, model) }
+
     if (step.activity.isDrawn) {
         // The drawing gets all the room that is left.
-        Column(Modifier.fillMaxWidth().padding(bottom = 8.dp), Arrangement.spacedBy(4.dp)) {
-            Title(step.title)
-            Text(step.instructions, style = MaterialTheme.typography.bodyLarge)
-        }
-        val drawing = model.drawing
-        if (drawing == null) Spacer(Modifier.weight(1f)) else DrawingBoard(drawing, Modifier.weight(1f))
-    } else {
-        Page(Modifier.weight(1f)) {
-            Title(step.title)
-            Text(step.instructions, style = MaterialTheme.typography.bodyLarge)
-            when {
-                step.activity == Activity.BREATHING -> BreathingGuide()
-                step.activity.isWritten -> {
-                    WritingField(model.text, Res.string.write_here)
-                    Hint(Res.string.writing_stays_here)
+        val drawing = model.drawing ?: return Spacer(Modifier.weight(1f))
+        DrawingBoard(
+            state = drawing,
+            modifier = Modifier.weight(1f),
+            header = {
+                Column(Modifier.fillMaxWidth().padding(bottom = 8.dp), Arrangement.spacedBy(4.dp)) {
+                    Title(step.title)
+                    Text(step.instructions, style = MaterialTheme.typography.bodyLarge)
                 }
+            },
+            footer = buttons,
+        )
+        return
+    }
+
+    Page(Modifier.weight(1f)) {
+        Title(step.title)
+        Text(step.instructions, style = MaterialTheme.typography.bodyLarge)
+        when {
+            step.activity == Activity.BREATHING -> BreathingGuide()
+            step.activity.isWritten -> {
+                WritingField(model.text, Res.string.write_here)
+                Hint(Res.string.writing_stays_here)
             }
         }
     }
+    buttons()
+}
 
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (run.stepIndex > 0) {
-            OutlinedButton(onClick = model::previous) { Text(stringResource(Res.string.back)) }
-        }
-        Spacer(Modifier.weight(1f))
-        if (step.isSkippable) TextButton(onClick = model::skip) { Text(stringResource(Res.string.skip)) }
-        Button(onClick = { model.next() }) { Text(stringResource(Res.string.next)) }
+@Composable
+private fun StepButtons(
+    step: SessionStep,
+    run: Run,
+    model: PlayerViewModel,
+) = Row(
+    modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    if (run.stepIndex > 0) {
+        OutlinedButton(onClick = model::previous) { Text(stringResource(Res.string.back)) }
     }
+    Spacer(Modifier.weight(1f))
+    if (step.isSkippable) TextButton(onClick = model::skip) { Text(stringResource(Res.string.skip)) }
+    Button(onClick = { model.next() }) { Text(stringResource(Res.string.next)) }
 }
 
 @Composable
@@ -372,10 +387,10 @@ private fun Hint(
 )
 
 /** From 1 to 5, as the server expects them. */
-private val MOODS = listOf(
+internal val MOODS = listOf(
     Res.string.mood_1, Res.string.mood_2, Res.string.mood_3, Res.string.mood_4, Res.string.mood_5,
 )
-private val RATINGS = listOf(
+internal val RATINGS = listOf(
     Res.string.rating_1, Res.string.rating_2, Res.string.rating_3, Res.string.rating_4, Res.string.rating_5,
 )
 private const val LOW_MOOD = 2

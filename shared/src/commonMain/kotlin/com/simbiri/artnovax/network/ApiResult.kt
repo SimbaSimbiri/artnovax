@@ -21,3 +21,6 @@ sealed interface ApiError {
     /** The server understood the request and refused it. */
     data class Rejected(val code: String, val message: String) : ApiError
 }
+
+internal fun ApiResult<*>.isNotFound(): Boolean =
+    ((this as? ApiResult.Failure)?.error as? ApiError.Rejected)?.code == "NOT_FOUND"

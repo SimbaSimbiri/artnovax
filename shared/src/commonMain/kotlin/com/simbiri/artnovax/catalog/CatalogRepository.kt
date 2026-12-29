@@ -1,8 +1,8 @@
 package com.simbiri.artnovax.catalog
 
 import com.simbiri.artnovax.network.ApiClient
-import com.simbiri.artnovax.network.ApiError
 import com.simbiri.artnovax.network.ApiResult
+import com.simbiri.artnovax.network.isNotFound
 import com.simbiri.artnovax.storage.AtomicFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -55,7 +55,7 @@ class CatalogRepository(
 
         if (result is ApiResult.Success) {
             change { it.copy(details = it.details + (id to result.data)) }
-        } else if (result.isGone()) {
+        } else if (result.isNotFound()) {
             change { saved -> Copy(saved.sessions?.filter { it.id != id }, saved.details - id) }
         }
         return result
@@ -96,7 +96,3 @@ class CatalogRepository(
         const val PAGE_SIZE = 100
     }
 }
-
-/** True when the session is no longer published. */
-internal fun ApiResult<*>.isGone(): Boolean =
-    ((this as? ApiResult.Failure)?.error as? ApiError.Rejected)?.code == "NOT_FOUND"
