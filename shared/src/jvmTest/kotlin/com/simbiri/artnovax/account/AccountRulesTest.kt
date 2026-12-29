@@ -1,0 +1,57 @@
+package com.simbiri.artnovax.account
+
+import kotlinx.datetime.LocalDate
+import java.io.File
+import kotlin.io.path.createTempDirectory
+import kotlinx.coroutines.runBlocking
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class AccountRulesTest {
+    @Test
+    fun `passwords count characters as people see them`() {
+        assertFalse(AccountRules.isPassword("a".repeat(14)))
+        assertTrue(AccountRules.isPassword("a".repeat(15)))
+        assertFalse(AccountRules.isPassword("🎨".repeat(14)))
+        assertFalse(AccountRules.isPassword(" ".repeat(20)))
+        assertFalse(AccountRules.isPassword("a".repeat(129)))
+    }
+
+    @Test
+    fun `birth dates must exist and be in the past`() {
+        val today = LocalDate(2026, 12, 29)
+
+        assertEquals(LocalDate(2000, 2, 29), AccountRules.birthDateOf("29022000", today))
+        assertNull(AccountRules.birthDateOf("29022001", today))
+        assertNull(AccountRules.birthDateOf("30122026", today))
+        assertNull(AccountRules.birthDateOf("01011899", today))
+        assertNull(AccountRules.birthDateOf("0101200", today))
+    }
+
+    @Test
+    fun `sessions are encrypted on Windows`() = runBlocking {
+        if (!System.getProperty("os.name").startsWith("Windows")) return@runBlocking
+        val folder = createTempDirectory("artnovax").toFile()
+
+        try {
+            val store = WindowsSessionStore(folder)
+            assertNull(store.load())
+            store.save(FakeServer.session(1))
+            store.save(FakeServer.session(2))
+
+            assertEquals("refresh-2", WindowsSessionStore(folder).load()?.refreshToken)
+            assertFalse("refresh-2" in File(folder, "session").readBytes().decodeToString())
+
+            File(folder, "session").writeText("damaged")
+            assertNull(store.load())
+            store.save(FakeServer.session(3))
+            store.clear()
+            assertEquals(emptyList(), folder.list()?.toList())
+        } finally {
+            folder.deleteRecursively()
+        }
+    }
+}

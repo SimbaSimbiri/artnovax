@@ -39,15 +39,27 @@ kotlin {
             implementation(libs.navigation.compose)
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.kotlinx.serialization.core)
+            implementation(libs.kotlinx.datetime)
+            implementation(libs.lifecycle.viewmodel.compose)
+            implementation(libs.ktor.client.core)
+            implementation(libs.ktor.client.content.negotiation)
+            implementation(libs.ktor.serialization.json)
         }
         androidMain.dependencies {
+            implementation(libs.ktor.client.okhttp)
             implementation(libs.androidx.graphics.core)
             implementation(libs.androidx.motionprediction)
             implementation(libs.androidx.ink.authoring)
             implementation(libs.androidx.ink.brush)
             implementation(libs.androidx.ink.strokes)
         }
+        jvmMain.dependencies {
+            implementation(libs.ktor.client.okhttp)
+            implementation(libs.jna.platform)
+        }
         jvmTest.dependencies {
+            implementation(libs.kotlinx.coroutines.test)
+            implementation(libs.ktor.client.mock)
             implementation(libs.kotlin.test)
             implementation(libs.compose.ui.test)
         }

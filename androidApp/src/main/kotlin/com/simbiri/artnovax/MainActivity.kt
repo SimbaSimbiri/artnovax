@@ -11,6 +11,6 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        setContent { App() }
+        setContent { App((application as ArtNovaXApplication).services) }
     }
 }

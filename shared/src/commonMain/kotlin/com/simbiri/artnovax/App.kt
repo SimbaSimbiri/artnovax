@@ -12,7 +12,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -24,14 +27,19 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.simbiri.artnovax.drawingtest.DrawingTestScreen
+import com.simbiri.artnovax.account.Account
+import com.simbiri.artnovax.account.AccountState
+import com.simbiri.artnovax.account.ui.ProfileScreen
+import com.simbiri.artnovax.account.ui.accountScreens
+import com.simbiri.artnovax.account.ui.follow
 import com.simbiri.artnovax.home.HomeScreen
 import com.simbiri.artnovax.navigation.Destination
 import com.simbiri.artnovax.navigation.Route
 import com.simbiri.artnovax.resources.Res
 import com.simbiri.artnovax.resources.journey_placeholder
-import com.simbiri.artnovax.resources.profile_placeholder
 import com.simbiri.artnovax.resources.sessions_placeholder
 import com.simbiri.artnovax.theme.ArtNovaXTheme
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -39,13 +47,31 @@ import org.jetbrains.compose.resources.stringResource
  * The whole app.
  */
 @Composable
-fun App() {
+fun App(
+    services: AppServices,
+) {
     ArtNovaXTheme {
         val navController = rememberNavController()
+        val accounts = services.accounts
+        val state by accounts.state.collectAsState()
+        val scope = rememberCoroutineScope()
 
-        Surface(color = MaterialTheme.colorScheme.background) {
-            NavHost(navController, startDestination = Route.Main) {
-                composable<Route.Main> { MainAreas(onOpenDrawingTest = { navController.navigate(Route.DrawingTest) }) }
+        LaunchedEffect(state) { navController.follow(state) }
+
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            NavHost(navController, startDestination = Route.Start) {
+                composable<Route.Start> {}
+                accountScreens(navController, accounts, account = { (state as? AccountState.SignedIn)?.account }) {
+                    (state as? AccountState.SignedOut)?.isExpired == true
+                }
+                composable<Route.Main> {
+                    MainAreas(
+                        account = (state as? AccountState.SignedIn)?.account,
+                        onConfirmEmail = { navController.navigate(Route.ConfirmEmail) },
+                        onLogOut = { scope.launch { accounts.logOut() } },
+                        onOpenDrawingTest = { navController.navigate(Route.DrawingTest) },
+                    )
+                }
                 composable<Route.DrawingTest> {
                     DrawingTestScreen(onClose = { navController.popBackStack() })
                 }
@@ -59,6 +85,9 @@ fun App() {
  */
 @Composable
 private fun MainAreas(
+    account: Account?,
+    onConfirmEmail: () -> Unit,
+    onLogOut: () -> Unit,
     onOpenDrawingTest: () -> Unit,
 ) {
     val navController = rememberNavController()
@@ -92,7 +121,7 @@ private fun MainAreas(
                 }
             }
             composable<Route.Journey> { Placeholder(Res.string.journey_placeholder) }
-            composable<Route.Profile> { Placeholder(Res.string.profile_placeholder) }
+            composable<Route.Profile> { account?.let { ProfileScreen(it, onConfirmEmail, onLogOut) } }
         }
     }
 }

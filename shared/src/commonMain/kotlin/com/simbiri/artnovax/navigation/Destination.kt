@@ -16,6 +16,25 @@ import org.jetbrains.compose.resources.StringResource
 
 /** Places in the app. */
 sealed interface Route {
+    /** Empty, until the app knows whether the user is signed in. */
+    @Serializable
+    data object Start : Route
+
+    @Serializable
+    data object Welcome : Route
+
+    @Serializable
+    data object SignUp : Route
+
+    @Serializable
+    data class LogIn(val emailAddress: String = "") : Route
+
+    @Serializable
+    data class ResetPassword(val emailAddress: String = "") : Route
+
+    @Serializable
+    data object ConfirmEmail : Route
+
     /** Everything that shows the main navigation. */
     @Serializable
     data object Main : Route

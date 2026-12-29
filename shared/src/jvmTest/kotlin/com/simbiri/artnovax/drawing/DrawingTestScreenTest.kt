@@ -2,6 +2,7 @@ package com.simbiri.artnovax.drawing
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -14,6 +15,8 @@ import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import com.simbiri.artnovax.App
+import com.simbiri.artnovax.account.FakeServer
+import com.simbiri.artnovax.account.MemorySessionStore
 import com.simbiri.artnovax.drawingtest.FrameStats
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -24,7 +27,7 @@ class DrawingTestScreenTest {
 
     @Test
     fun `drawing works with touch and mouse and can be undone`() = runSkikoComposeUiTest(size = Size(1_100f, 760f)) {
-        setContent { App() }
+        openApp()
         onNode(hasText("Sessions") and hasClickAction()).performClick()
         onNodeWithText("Drawing test").performClick()
         onNodeWithText("Undo").assertIsNotEnabled()
@@ -51,7 +54,7 @@ class DrawingTestScreenTest {
 
     @Test
     fun `speed test reports a result`() = runSkikoComposeUiTest(size = Size(1_100f, 760f)) {
-        setContent { App() }
+        openApp()
         onNode(hasText("Sessions") and hasClickAction()).performClick()
         onNodeWithText("Drawing test").performClick()
 
@@ -60,6 +63,12 @@ class DrawingTestScreenTest {
             onAllNodes(hasText("95% of frames within", substring = true)).fetchSemanticsNodes().isNotEmpty()
         }
         onNodeWithText("Run speed test").assertIsEnabled()
+    }
+
+    private fun ComposeUiTest.openApp() {
+        val services = FakeServer().services(MemorySessionStore(FakeServer.session()))
+        setContent { App(services) }
+        waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("Sessions")).fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test
