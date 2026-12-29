@@ -21,13 +21,13 @@ class AppNavigationTest {
 
     @Test
     fun `every area opens from the navigation`() = runApp(width = 400f, height = 800f) {
-        onNodeWithText("A calmer way to create.").assertIsDisplayed()
+        onNodeWithText("Suggested for you").assertIsDisplayed()
 
         listOf(
             "Sessions" to "Grounding Through Color",
             "Journey" to "Your journey begins with your first session. Nothing here is a competition.",
             "Me" to "Your profile, reminders, and privacy settings will appear here.",
-            "Home" to "A calmer way to create.",
+            "Home" to "Suggested for you",
         ).forEach { (label, content) ->
             navigationItem(label).performClick()
             navigationItem(label).assertIsSelected()

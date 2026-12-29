@@ -3,6 +3,7 @@ package com.simbiri.artnovax
 import com.simbiri.artnovax.account.AccountRepository
 import com.simbiri.artnovax.account.SessionStore
 import com.simbiri.artnovax.catalog.CatalogRepository
+import com.simbiri.artnovax.home.SuggestionRepository
 import com.simbiri.artnovax.journey.JourneyRepository
 import com.simbiri.artnovax.network.ApiClient
 import com.simbiri.artnovax.player.RunRepository
@@ -34,4 +35,5 @@ class AppServices(
     val catalog = CatalogRepository(client, storage?.folder)
     val runs = RunRepository(client, accounts, storage, scope)
     val journey = JourneyRepository(client, accounts, runs)
+    val suggestions = SuggestionRepository(client, accounts)
 }

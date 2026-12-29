@@ -225,4 +225,23 @@
         <item>Nov</item>
         <item>Dec</item>
     </string-array>
+
+    <string name="greeting_morning">Good morning</string>
+    <string name="greeting_afternoon">Good afternoon</string>
+    <string name="greeting_evening">Good evening</string>
+    <string name="greeting_name">%1$s, %2$s</string>
+    <string name="home_continue">Continue where you stopped</string>
+    <string name="home_step">Step %1$d of %2$d: %3$s</string>
+    <string name="home_almost_done">You are almost done.</string>
+    <string name="home_support">Be gentle with yourself today. If things feel heavy, talking to someone you trust can help.</string>
+    <string name="home_suggestions">Suggested for you</string>
+    <string name="home_no_suggestions">There is nothing to suggest right now. Have a look at all sessions.</string>
+    <string name="home_all_sessions">See all sessions</string>
+    <string name="reason_gentle">Gentle, for how you feel now</string>
+    <string name="reason_helped">Sessions for %1$s helped you before</string>
+    <string name="reason_rated">You found this helpful</string>
+    <string name="reason_morning">Good for the morning</string>
+    <string name="reason_evening">Good for the evening</string>
+    <string name="reason_new">New for you</string>
+    <string name="reason_goal">Can support %1$s</string>
 </resources>
