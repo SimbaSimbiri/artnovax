@@ -1,5 +1,6 @@
 package com.simbiri.artnovax.account
 
+import com.simbiri.artnovax.storage.AtomicFile
 import com.sun.jna.platform.win32.Crypt32Util
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -11,9 +12,9 @@ import java.io.File
  * and other computers cannot read it.
  */
 class WindowsSessionStore(
-    folder: File = File(System.getenv("LOCALAPPDATA") ?: System.getProperty("user.home"), "ArtNovaX"),
+    folder: File,
 ) : SessionStore {
-    private val file = SessionFile(folder.path)
+    private val file = AtomicFile(folder.path, "session")
 
     override suspend fun load(): Session? = withContext(Dispatchers.IO) {
         try {

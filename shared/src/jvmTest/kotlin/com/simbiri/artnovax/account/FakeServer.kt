@@ -20,6 +20,7 @@ internal class FakeServer {
     var isEmailVerified = true
     var emailTaken = false
     var renewals = 0
+    var sessions = listOf(FakeSession("1", "Grounding Through Color", listOf("GROUNDING", "STRESS_RELIEF")))
 
     /** The tokens end in a number that grows with every renewal. */
     private var valid = 1
@@ -65,8 +66,18 @@ internal class FakeServer {
                     error(400, "VALIDATION_ERROR", "The code is wrong or has expired.")
                 }
             }
+            "/therapy-sessions" -> {
+                val offset = request.url.parameters["offset"]?.toInt() ?: 0
+                json(sessions.drop(offset).take(100).joinToString(",", "[", "]") { it.summary })
+            }
+            in sessions.map { "/therapy-sessions/${it.id}" } ->
+                json(sessions.first { path.endsWith("/${it.id}") }.details)
             "/auth/password-reset" -> respond("", HttpStatusCode.Accepted)
-            else -> respond("", HttpStatusCode.NoContent)
+            else -> if (path.startsWith("/therapy-sessions/")) {
+                error(404, "NOT_FOUND", "Not here.")
+            } else {
+                respond("", HttpStatusCode.NoContent)
+            }
         }
     }
 
@@ -82,7 +93,7 @@ internal class FakeServer {
 
     private var expired = 0
 
-    fun services(store: SessionStore = MemorySessionStore()) = AppServices(engine, store)
+    fun services(store: SessionStore = MemorySessionStore(), folder: String? = null) = AppServices(engine, store, folder)
 
     private fun MockRequestHandleScope.ifSignedIn(
         request: HttpRequestData,
@@ -111,4 +122,26 @@ internal class FakeServer {
             Account("user-1", "ada@example.org", "quietpainter", "Ada", isEmailVerified), "access-$number", "refresh-$number",
         )
     }
+}
+
+internal class FakeSession(
+    val id: String,
+    private val title: String,
+    private val goals: List<String>,
+    private val cautions: List<String> = emptyList(),
+) {
+    private val shared
+        get() = """"id":"$id","title":"$title","description":"Slow down with $title.","tagline":null,
+            "intensity":"GENTLE","goalTags":${goals.quoted()},"contraindications":${cautions.quoted()},
+            "moduleCount":2,"estimatedDurationMinutes":10,"somethingNew":true"""
+
+    val summary get() = "{$shared}"
+    val details
+        get() = """{$shared,"modules":[
+            {"id":"b","orderIndex":1,"title":"Color your breath","whyThisHelps":"It keeps your hands busy.",
+             "modality":"SCULPTING","estimatedDurationSeconds":480,"isSkippable":true,"goal":"x","instructions":"y"},
+            {"id":"a","orderIndex":0,"title":"Breathe","whyThisHelps":"It calms the body.",
+             "modality":"BREATHING","estimatedDurationSeconds":20,"goal":"x","instructions":"y"}]}"""
+
+    private fun List<String>.quoted() = joinToString(",", "[", "]") { "\"$it\"" }
 }

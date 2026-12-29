@@ -6,4 +6,8 @@ import io.ktor.client.engine.okhttp.OkHttp
 
 fun androidServices(
     context: Context,
-) = AppServices(OkHttp.create(), KeystoreSessionStore(context.applicationContext))
+) = AppServices(
+    engine = OkHttp.create(),
+    sessionStore = KeystoreSessionStore(context.applicationContext),
+    dataFolder = context.noBackupFilesDir.path,
+)
