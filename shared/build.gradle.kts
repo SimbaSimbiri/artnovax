@@ -40,6 +40,13 @@ kotlin {
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.kotlinx.serialization.core)
         }
+        androidMain.dependencies {
+            implementation(libs.androidx.graphics.core)
+            implementation(libs.androidx.motionprediction)
+            implementation(libs.androidx.ink.authoring)
+            implementation(libs.androidx.ink.brush)
+            implementation(libs.androidx.ink.strokes)
+        }
         jvmTest.dependencies {
             implementation(libs.kotlin.test)
             implementation(libs.compose.ui.test)

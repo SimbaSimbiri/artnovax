@@ -1,6 +1,7 @@
 package com.simbiri.artnovax.drawing
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Paint
@@ -25,18 +26,22 @@ internal class StrokeRenderer {
         isAntiAlias = true
     }
 
-    /** Draws the segments after [fromPoint] and the end up to the last point. */
+    /**
+     * Draws the segments after [fromPoint] and the end up to the last point.
+     * Segments outside of [visible] may be skipped.
+     */
     fun draw(
         canvas: Canvas,
         stroke: Stroke,
         fromPoint: Int = 0,
+        visible: Rect? = null,
     ) {
         val points = stroke.points
         if (points.isEmpty()) return
 
         prepare(stroke)
         if (stroke.tool == DrawingTool.PENCIL && points.size > 1) {
-            drawSegments(canvas, stroke, fromPoint, points.lastIndex)
+            drawSegments(canvas, stroke, fromPoint, points.lastIndex, visible)
             val last = points.last()
             paint.strokeWidth = widthAt(stroke, points.lastIndex)
             canvas.drawLine(middleBefore(points, points.lastIndex), Offset(last.x, last.y), paint)
@@ -51,10 +56,12 @@ internal class StrokeRenderer {
         stroke: Stroke,
         fromPoint: Int,
         toPoint: Int,
+        visible: Rect? = null,
     ) {
         prepare(stroke)
 
         for (index in fromPoint until toPoint) {
+            if (visible != null && !touches(visible, stroke, index)) continue
             val start = middleBefore(stroke.points, index)
             val end = middleBefore(stroke.points, index + 1)
             val control = stroke.points[index]
@@ -97,6 +104,22 @@ internal class StrokeRenderer {
         paint.strokeWidth = stroke.width
     }
 
+    private fun touches(
+        area: Rect,
+        stroke: Stroke,
+        index: Int,
+    ): Boolean {
+        val point = stroke.points[index]
+        val before = stroke.points[(index - 1).coerceAtLeast(0)]
+        val after = stroke.points[index + 1]
+        val margin = stroke.width
+
+        return maxOf(point.x, before.x, after.x) + margin >= area.left &&
+            minOf(point.x, before.x, after.x) - margin <= area.right &&
+            maxOf(point.y, before.y, after.y) + margin >= area.top &&
+            minOf(point.y, before.y, after.y) - margin <= area.bottom
+    }
+
     private fun widthAt(
         stroke: Stroke,
         index: Int,
@@ -114,8 +137,10 @@ internal class StrokeRenderer {
     }
 
     private companion object {
-        const val MARKER_ALPHA = 0.4f
         const val MIN_PENCIL_WIDTH = 0.25f
         const val DOT_LENGTH = 0.01f
     }
 }
+
+/** How much a marker covers. */
+internal const val MARKER_ALPHA = 0.4f

@@ -38,21 +38,15 @@ import androidx.compose.ui.unit.dp
 import com.simbiri.artnovax.drawing.DrawingCanvas
 import com.simbiri.artnovax.drawing.DrawingState
 import com.simbiri.artnovax.drawing.DrawingTool
+import com.simbiri.artnovax.drawing.availablePens
 import kotlinx.coroutines.launch
-
-/**
- * A platform's own canvas, shown next to the shared one for comparison.
- */
-class ComparisonCanvas(
-    val name: String,
-    val content: @Composable (color: Color, width: Float, modifier: Modifier) -> Unit,
-)
 
 private val PAPER = Color(0xFFFFFDFA)
 private val COLORS = listOf(
     "Ink" to Color(0xFF2A1B1C), "Burgundy" to Color(0xFF5C1519), "Ochre" to Color(0xFFB9782F), "Blue" to Color(0xFF2F5D8A),
 )
 private val WIDTHS = listOf("Thin" to 6f, "Medium" to 14f, "Wide" to 36f)
+private const val DEFAULT_WIDTH = 14f
 
 /**
  * Temporary screen for choosing how the app draws. Its texts are not
@@ -60,15 +54,14 @@ private val WIDTHS = listOf("Thin" to 6f, "Medium" to 14f, "Wide" to 36f)
  */
 @Composable
 fun DrawingTestScreen(
-    comparison: ComparisonCanvas?,
     onClose: () -> Unit,
 ) {
-    val state = remember { DrawingState().apply { color = COLORS.first().second; width = WIDTHS[1].second } }
+    val state = remember { DrawingState().apply { color = COLORS.first().second; width = DEFAULT_WIDTH } }
     val recorder = remember { DrawingTestRecorder(state) }
     val scope = rememberCoroutineScope()
     var canvasSize by remember { mutableStateOf(IntSize.Zero) }
     var allowTouch by remember { mutableStateOf(true) }
-    var showComparison by remember { mutableStateOf(false) }
+    var pen by remember { mutableStateOf(availablePens.first()) }
 
     LaunchedEffect(recorder) { recorder.watchHandDrawing() }
 
@@ -78,35 +71,32 @@ fun DrawingTestScreen(
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             TextButton(onClick = onClose) { Text("Close") }
-            if (comparison != null) {
-                FilterChip(!showComparison, onClick = { showComparison = false }, label = { Text("Shared canvas") })
-                FilterChip(showComparison, onClick = { showComparison = true }, label = { Text(comparison.name) })
-            }
-            if (!showComparison) {
-                DrawingTool.entries.forEach { tool ->
-                    FilterChip(
-                        selected = state.tool == tool,
-                        onClick = { state.tool = tool },
-                        label = { Text(tool.name.lowercase().replaceFirstChar(Char::uppercase)) },
-                    )
+            if (availablePens.size > 1) {
+                availablePens.forEach { choice ->
+                    FilterChip(pen == choice, onClick = { pen = if (pen == choice) availablePens.first() else choice }, label = { Text(choice.name.toLabel()) })
                 }
-                FilterChip(allowTouch, onClick = { allowTouch = !allowTouch }, label = { Text("Fingers draw") })
             }
+            DrawingTool.entries.forEach { tool ->
+                FilterChip(
+                    selected = state.tool == tool,
+                    onClick = { state.toggle(tool) },
+                    label = { Text(tool.name.toLabel()) },
+                )
+            }
+            FilterChip(allowTouch, onClick = { allowTouch = !allowTouch }, label = { Text("Fingers draw") })
             WIDTHS.forEach { (name, width) ->
-                FilterChip(state.width == width, onClick = { state.width = width }, label = { Text(name) })
+                FilterChip(state.width == width, onClick = { state.width = if (state.width == width) DEFAULT_WIDTH else width }, label = { Text(name) })
             }
             COLORS.forEach { (name, color) ->
-                ColorButton(name, color, isSelected = state.color == color, onClick = { state.color = color })
+                ColorButton(name, color, isSelected = state.color == color, onClick = { state.color = if (state.color == color) COLORS.first().second else color })
             }
-            if (!showComparison) {
-                TextButton(onClick = state::undo, enabled = state.canUndo) { Text("Undo") }
-                TextButton(onClick = state::redo, enabled = state.canRedo) { Text("Redo") }
-                TextButton(onClick = state::clear) { Text("Clear") }
-                Button(
-                    onClick = { scope.launch { recorder.runStandardTest(canvasSize) } },
-                    enabled = !recorder.isRunning,
-                ) { Text(if (recorder.isRunning) "Testing for 10 seconds" else "Run speed test") }
-            }
+            TextButton(onClick = state::undo, enabled = state.canUndo) { Text("Undo") }
+            TextButton(onClick = state::redo, enabled = state.canRedo) { Text("Redo") }
+            TextButton(onClick = state::clear) { Text("Clear") }
+            Button(
+                onClick = { scope.launch { recorder.runStandardTest(canvasSize) } },
+                enabled = !recorder.isRunning,
+            ) { Text(if (recorder.isRunning) "Testing for 10 seconds" else "Run speed test") }
         }
 
         val canvasModifier = Modifier.fillMaxSize().semantics { contentDescription = "Drawing area" }
@@ -118,28 +108,23 @@ fun DrawingTestScreen(
                 .background(PAPER)
                 .onSizeChanged { canvasSize = it },
         ) {
-            if (showComparison && comparison != null) {
-                comparison.content(state.color, state.width, canvasModifier)
-            } else {
-                DrawingCanvas(
-                    state = state,
-                    modifier = canvasModifier,
-                    allowTouch = allowTouch && !recorder.isRunning,
-                    onInput = recorder::onInput,
-                )
-            }
+            DrawingCanvas(
+                state = state,
+                modifier = canvasModifier,
+                allowTouch = allowTouch && !recorder.isRunning,
+                pen = pen,
+                onInput = recorder::onInput,
+            )
         }
 
-        if (!showComparison) {
-            SelectionContainer {
-                Text(
-                    text = listOfNotNull(recorder.standardResult, recorder.handResult).joinToString("\n")
-                        .ifEmpty { "Draw for a few seconds, or run the speed test." },
-                    modifier = Modifier.padding(top = 8.dp),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            }
+        SelectionContainer {
+            Text(
+                text = listOfNotNull(recorder.standardResult, recorder.handResult).joinToString("\n")
+                    .ifEmpty { "Draw for a few seconds, or run the speed test." },
+                modifier = Modifier.padding(top = 8.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
         }
     }
 }
@@ -162,3 +147,5 @@ private fun ColorButton(
             .semantics { contentDescription = name },
     )
 }
+
+private fun String.toLabel() = lowercase().replace('_', ' ').replaceFirstChar(Char::uppercase)

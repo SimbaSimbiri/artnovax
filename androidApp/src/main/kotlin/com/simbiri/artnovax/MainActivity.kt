@@ -11,6 +11,6 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        setContent { App(comparisonCanvas = InkComparison) }
+        setContent { App() }
     }
 }

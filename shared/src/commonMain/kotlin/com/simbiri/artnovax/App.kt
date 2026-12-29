@@ -23,7 +23,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.simbiri.artnovax.drawingtest.ComparisonCanvas
 import com.simbiri.artnovax.drawingtest.DrawingTestScreen
 import com.simbiri.artnovax.home.HomeScreen
 import com.simbiri.artnovax.navigation.Destination
@@ -37,12 +36,10 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The whole app. [comparisonCanvas] is only used by the drawing test.
+ * The whole app.
  */
 @Composable
-fun App(
-    comparisonCanvas: ComparisonCanvas? = null,
-) {
+fun App() {
     ArtNovaXTheme {
         val navController = rememberNavController()
 
@@ -50,7 +47,7 @@ fun App(
             NavHost(navController, startDestination = Route.Main) {
                 composable<Route.Main> { MainAreas(onOpenDrawingTest = { navController.navigate(Route.DrawingTest) }) }
                 composable<Route.DrawingTest> {
-                    DrawingTestScreen(comparisonCanvas, onClose = { navController.popBackStack() })
+                    DrawingTestScreen(onClose = { navController.popBackStack() })
                 }
             }
         }

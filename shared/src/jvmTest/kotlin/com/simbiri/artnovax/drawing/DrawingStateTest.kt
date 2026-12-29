@@ -1,6 +1,8 @@
 package com.simbiri.artnovax.drawing
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -56,8 +58,73 @@ class DrawingStateTest {
     }
 
     @Test
+    fun `the stroke eraser removes whole strokes in one step`() {
+        listOf(50f, 100f, 150f).forEach { line(y = it) }
+        val complete = pixels()
+
+        // One fast movement across the first two lines.
+        eraseStrokes(StrokePoint(100f, 20f), StrokePoint(100f, 120f))
+        assertEquals(listOf(150f), state.strokes.map { it.points.first().y })
+        assertEquals(0f, pixelAt(30, 50).alpha)
+        assertEquals(0f, pixelAt(170, 100).alpha)
+
+        state.undo()
+        assertEquals(complete, pixels())
+        assertEquals(listOf(50f, 100f, 150f), state.strokes.map { it.points.first().y })
+
+        state.redo()
+        assertEquals(1, state.strokes.size)
+        state.undo()
+        repeat(3) { state.undo() }
+        assertFalse(state.canUndo)
+    }
+
+    @Test
+    fun `the stroke eraser leaves other strokes and undo alone when it touches nothing`() {
+        line(y = 50f)
+        state.undo()
+        line(y = 150f)
+        state.undo()
+
+        eraseStrokes(StrokePoint(100f, 80f), StrokePoint(120f, 90f))
+
+        assertTrue(state.canRedo)
+        assertFalse(state.canUndo)
+    }
+
+    @Test
+    fun `the stroke eraser ignores parts that were already rubbed out`() {
+        line(y = 100f)
+        state.tool = DrawingTool.ERASER
+        state.width = 60f
+        state.start(StrokePoint(100f, 100f))
+        state.finish()
+
+        eraseStrokes(StrokePoint(100f, 100f))
+        assertEquals(2, state.strokes.size)
+
+        eraseStrokes(StrokePoint(40f, 100f))
+        assertEquals(listOf(DrawingTool.ERASER), state.strokes.map { it.tool })
+    }
+
+    @Test
+    fun `cancelling the stroke eraser brings everything back`() {
+        line(y = 100f)
+        val before = pixels()
+        state.tool = DrawingTool.STROKE_ERASER
+        state.start(StrokePoint(100f, 100f))
+        assertEquals(0, state.strokes.size)
+
+        state.cancel()
+
+        assertEquals(before, pixels())
+        state.undo()
+        assertFalse(state.canUndo)
+    }
+
+    @Test
     fun `a stroke looks the same while drawing and afterwards`() {
-        DrawingTool.entries.forEach { tool ->
+        (DrawingTool.entries - DrawingTool.STROKE_ERASER).forEach { tool ->
             state.clear()
             line(y = 100f)
             state.tool = tool
@@ -83,6 +150,23 @@ class DrawingStateTest {
         state.finish()
 
         assertEquals(0.4f, pixelAt(100, 100).alpha, absoluteTolerance = 0.02f)
+    }
+
+    @Test
+    fun `selecting a tool twice puts it away`() {
+        state.toggle(DrawingTool.STROKE_ERASER)
+        assertEquals(DrawingTool.STROKE_ERASER, state.tool)
+        state.toggle(DrawingTool.STROKE_ERASER)
+        assertEquals(DrawingTool.PENCIL, state.tool)
+
+        state.toggle(DrawingTool.MARKER)
+        state.toggle(DrawingTool.ERASER)
+        state.toggle(DrawingTool.STROKE_ERASER)
+        state.toggle(DrawingTool.STROKE_ERASER)
+        assertEquals(DrawingTool.MARKER, state.tool)
+
+        state.toggle(DrawingTool.MARKER)
+        assertEquals(DrawingTool.PENCIL, state.tool)
     }
 
     @Test
@@ -122,6 +206,67 @@ class DrawingStateTest {
         state.resize(IntSize(SIZE * 2, SIZE))
 
         assertEquals(1f, pixelAt(100, 100).alpha)
+    }
+
+    @Test
+    fun `a layer shows the stroke until the drawing does`() {
+        val layer = FakeLayer(showsPressure = true)
+        state.start(StrokePoint(20f, 100f, 0.5f), layer)
+        state.extend(StrokePoint(180f, 100f, 0.5f))
+        state.showLive()
+
+        assertEquals(listOf("show 2"), layer.calls)
+        assertEquals(0f, pixelAt(100, 100).alpha)
+
+        state.finish()
+        assertEquals(listOf("show 2", "hide"), layer.calls)
+        assertEquals(1f, pixelAt(100, 100).alpha)
+        assertEquals(setOf(0.5f), state.strokes.single().points.map { it.pressure }.toSet())
+    }
+
+    @Test
+    fun `strokes keep an even width when the layer shows no pressure`() {
+        state.start(StrokePoint(20f, 100f, 0.1f), FakeLayer(showsPressure = false))
+        state.extend(StrokePoint(180f, 100f, 0.6f))
+        state.finish()
+
+        assertEquals(setOf(1f), state.strokes.single().points.map { it.pressure }.toSet())
+    }
+
+    @Test
+    fun `erasers never use the layer`() {
+        val layer = FakeLayer(showsPressure = true)
+        listOf(DrawingTool.ERASER, DrawingTool.STROKE_ERASER).forEach { tool ->
+            state.tool = tool
+            state.start(StrokePoint(20f, 100f), layer)
+            state.showLive()
+            state.finish()
+        }
+        assertEquals(emptyList(), layer.calls)
+    }
+
+    private class FakeLayer(override val showsPressure: Boolean) : LiveLayer {
+        val calls = mutableListOf<String>()
+        override val inputModifier = Modifier
+
+        @Composable
+        override fun Content(modifier: Modifier) = Unit
+
+        override fun show(stroke: Stroke, stablePoints: Int, measuredPoints: List<StrokePoint>) {
+            calls += "show ${stroke.points.size}"
+        }
+
+        override fun hide() {
+            calls += "hide"
+        }
+    }
+
+    private fun eraseStrokes(vararg points: StrokePoint) {
+        state.tool = DrawingTool.STROKE_ERASER
+        state.width = 6f
+        state.start(points.first())
+        points.drop(1).forEach(state::extend)
+        state.finish()
     }
 
     private fun line(y: Float, tool: DrawingTool = DrawingTool.PENCIL, width: Float = 6f) {
