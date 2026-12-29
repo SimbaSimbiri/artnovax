@@ -153,6 +153,36 @@ class DrawingStateTest {
     }
 
     @Test
+    fun `clearing can be undone`() {
+        line(y = 50f)
+        line(y = 100f)
+        val before = pixels()
+
+        state.clear()
+        assertTrue(state.isEmpty)
+        state.undo()
+
+        assertEquals(before, pixels())
+        assertEquals(2, state.strokes.size)
+    }
+
+    @Test
+    fun `an opened drawing can be continued and undone`() {
+        line(y = 50f)
+        line(y = 100f)
+        val before = pixels()
+        val opened = DrawingState().apply { resize(IntSize(SIZE, SIZE)) }
+        opened.open(state.strokes.toList())
+
+        assertEquals(before, ImageBitmap(SIZE, SIZE).also { opened.draw(Canvas(it)) }.toPixelMap().let { map ->
+            List(SIZE * SIZE) { map[it % SIZE, it / SIZE] }
+        })
+        assertEquals(0, opened.changeCount)
+        repeat(2) { opened.undo() }
+        assertTrue(opened.isEmpty && !opened.canUndo)
+    }
+
+    @Test
     fun `selecting a tool twice puts it away`() {
         state.toggle(DrawingTool.STROKE_ERASER)
         assertEquals(DrawingTool.STROKE_ERASER, state.tool)

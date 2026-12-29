@@ -43,7 +43,7 @@ class DrawingTestScreenTest {
         }
         onNodeWithText("Undo").assertIsEnabled()
 
-        onNodeWithText("Clear").performClick()
+        onNodeWithText("Undo").performClick()
         onNodeWithText("Fingers draw").performClick()
         onNodeWithContentDescription("Drawing area").performTouchInput { down(center); moveBy(Offset(40f, 0f)); up() }
         onNodeWithText("Undo").assertIsNotEnabled()

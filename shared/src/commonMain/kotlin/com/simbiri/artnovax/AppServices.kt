@@ -4,24 +4,32 @@ import com.simbiri.artnovax.account.AccountRepository
 import com.simbiri.artnovax.account.SessionStore
 import com.simbiri.artnovax.catalog.CatalogRepository
 import com.simbiri.artnovax.network.ApiClient
+import com.simbiri.artnovax.player.RunRepository
+import com.simbiri.artnovax.storage.Vault
 import io.ktor.client.engine.HttpClientEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 
+/** Where the app keeps files, and what encrypts the private ones. */
+class Storage(
+    val folder: String,
+    val vault: Vault,
+)
+
 /**
  * Everything that lives as long as the app. Each platform creates it once,
- * outside of any screen.
+ * outside of any screen. Without [storage] nothing survives closing the app.
  */
 class AppServices(
     engine: HttpClientEngine,
     sessionStore: SessionStore,
-    /** Where content for offline use is kept, or null to keep nothing. */
-    dataFolder: String?,
+    storage: Storage?,
     scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
 ) {
     private val client = ApiClient(engine)
 
     val accounts = AccountRepository(client, sessionStore, scope)
-    val catalog = CatalogRepository(client, dataFolder)
+    val catalog = CatalogRepository(client, storage?.folder)
+    val runs = RunRepository(client, accounts, storage, scope)
 }

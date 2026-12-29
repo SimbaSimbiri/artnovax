@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -127,6 +128,7 @@ private fun SessionCard(
 @Composable
 fun SessionDetailsScreen(
     model: SessionDetailsViewModel,
+    onStart: () -> Unit,
     onBack: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -138,8 +140,32 @@ fun SessionDetailsScreen(
         if (session == null || model.loading == Loading.GONE) {
             NothingToShow(model.loading, onRetry = model::load)
         } else {
-            Details(session, model.loading, onRetry = model::load)
+            Box(Modifier.weight(1f)) { Details(session, model.loading, onRetry = model::load) }
+            StartButtons(
+                isUnfinished = model.unfinished != null,
+                onStart = onStart,
+                onStartOver = {
+                    model.giveUpUnfinished()
+                    onStart()
+                },
+            )
         }
+    }
+}
+
+/** Always visible below the details. */
+@Composable
+private fun StartButtons(
+    isUnfinished: Boolean,
+    onStart: () -> Unit,
+    onStartOver: () -> Unit,
+) = Row(
+    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
+    horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+) {
+    if (isUnfinished) OutlinedButton(onClick = onStartOver) { Text(stringResource(Res.string.start_over)) }
+    Button(onClick = onStart, modifier = Modifier.widthIn(min = 160.dp)) {
+        Text(stringResource(if (isUnfinished) Res.string.continue_session else Res.string.start_session))
     }
 }
 

@@ -1,6 +1,8 @@
 package com.simbiri.artnovax.account
 
 import com.simbiri.artnovax.AppServices
+import com.simbiri.artnovax.Storage
+import com.simbiri.artnovax.storage.Vault
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
@@ -20,6 +22,9 @@ internal class FakeServer {
     var isEmailVerified = true
     var emailTaken = false
     var renewals = 0
+
+    /** Every version of a run that arrived, with its ID. */
+    val runs = mutableListOf<Pair<String, String>>()
     var sessions = listOf(FakeSession("1", "Grounding Through Color", listOf("GROUNDING", "STRESS_RELIEF")))
 
     /** The tokens end in a number that grows with every renewal. */
@@ -72,6 +77,10 @@ internal class FakeServer {
             }
             in sessions.map { "/therapy-sessions/${it.id}" } ->
                 json(sessions.first { path.endsWith("/${it.id}") }.details)
+            in runPaths(path) -> ifSignedIn(request) {
+                runs += path.substringAfterLast("/") to body
+                json("{}")
+            }
             "/auth/password-reset" -> respond("", HttpStatusCode.Accepted)
             else -> if (path.startsWith("/therapy-sessions/")) {
                 error(404, "NOT_FOUND", "Not here.")
@@ -80,6 +89,8 @@ internal class FakeServer {
             }
         }
     }
+
+    private fun runPaths(path: String) = if (path.startsWith("/me/therapy-runs/")) listOf(path) else emptyList()
 
     /** Makes the current access token too old. The refresh token still works. */
     fun expireAccessToken() {
@@ -93,7 +104,8 @@ internal class FakeServer {
 
     private var expired = 0
 
-    fun services(store: SessionStore = MemorySessionStore(), folder: String? = null) = AppServices(engine, store, folder)
+    fun services(store: SessionStore = MemorySessionStore(), folder: String? = null) =
+        AppServices(engine, store, folder?.let { Storage(it, FakeVault) })
 
     private fun MockRequestHandleScope.ifSignedIn(
         request: HttpRequestData,
@@ -129,6 +141,7 @@ internal class FakeSession(
     private val title: String,
     private val goals: List<String>,
     private val cautions: List<String> = emptyList(),
+    private val steps: List<String>? = null,
 ) {
     private val shared
         get() = """"id":"$id","title":"$title","description":"Slow down with $title.","tagline":null,
@@ -136,12 +149,28 @@ internal class FakeSession(
             "moduleCount":2,"estimatedDurationMinutes":10,"somethingNew":true"""
 
     val summary get() = "{$shared}"
-    val details
-        get() = """{$shared,"modules":[
-            {"id":"b","orderIndex":1,"title":"Color your breath","whyThisHelps":"It keeps your hands busy.",
-             "modality":"SCULPTING","estimatedDurationSeconds":480,"isSkippable":true,"goal":"x","instructions":"y"},
-            {"id":"a","orderIndex":0,"title":"Breathe","whyThisHelps":"It calms the body.",
-             "modality":"BREATHING","estimatedDurationSeconds":20,"goal":"x","instructions":"y"}]}"""
+    val details get() = "{$shared,\"modules\":[" + (steps?.mapIndexed(::step) ?: DEFAULT_STEPS).joinToString(",") + "]}"
+
+    private fun step(index: Int, modality: String) = """{"id":"step-$index","orderIndex":$index,
+        "title":"Step $modality","whyThisHelps":"It helps.","modality":"$modality","estimatedDurationSeconds":60,
+        "isSkippable":${modality == "JOURNALING"},"goal":"x","instructions":"Do $modality"}"""
 
     private fun List<String>.quoted() = joinToString(",", "[", "]") { "\"$it\"" }
+
+    private companion object {
+        /** Not in order, and with a kind of step that the app does not know. */
+        val DEFAULT_STEPS = listOf(
+            """{"id":"b","orderIndex":1,"title":"Color your breath","whyThisHelps":"It keeps your hands busy.",
+                "modality":"SCULPTING","estimatedDurationSeconds":480,"isSkippable":true,"instructions":"y"}""",
+            """{"id":"a","orderIndex":0,"title":"Breathe","whyThisHelps":"It calms the body.",
+                "modality":"BREATHING","estimatedDurationSeconds":20,"instructions":"y"}""",
+        )
+    }
+}
+
+/** Only makes the content unreadable, so that tests run everywhere. */
+internal object FakeVault : Vault {
+    override fun encrypt(bytes: ByteArray) = ByteArray(bytes.size) { (bytes[it].toInt() xor 0x5A).toByte() }
+
+    override fun decrypt(bytes: ByteArray) = encrypt(bytes)
 }

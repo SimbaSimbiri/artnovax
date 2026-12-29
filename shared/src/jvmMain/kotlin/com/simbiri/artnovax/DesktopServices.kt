@@ -1,17 +1,18 @@
 package com.simbiri.artnovax
 
+import com.simbiri.artnovax.account.EncryptedSessionStore
 import com.simbiri.artnovax.account.MemorySessionStore
-import com.simbiri.artnovax.account.WindowsSessionStore
+import com.simbiri.artnovax.storage.WindowsVault
 import io.ktor.client.engine.okhttp.OkHttp
 import java.io.File
 
+/** Keeps nothing on other systems than Windows, where nothing is encrypted yet. */
 fun desktopServices(): AppServices {
-    val isWindows = System.getProperty("os.name").startsWith("Windows")
-    val folder = File(System.getenv("LOCALAPPDATA") ?: System.getProperty("user.home"), "ArtNovaX")
+    if (!System.getProperty("os.name").startsWith("Windows")) {
+        return AppServices(OkHttp.create(), MemorySessionStore(), storage = null)
+    }
+    val folder = File(System.getenv("LOCALAPPDATA") ?: System.getProperty("user.home"), "ArtNovaX").path
+    val vault = WindowsVault()
 
-    return AppServices(
-        engine = OkHttp.create(),
-        sessionStore = if (isWindows) WindowsSessionStore(folder) else MemorySessionStore(),
-        dataFolder = folder.path,
-    )
+    return AppServices(OkHttp.create(), EncryptedSessionStore(folder, vault), Storage(folder, vault))
 }

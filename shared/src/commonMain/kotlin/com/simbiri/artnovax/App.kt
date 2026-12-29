@@ -42,6 +42,8 @@ import com.simbiri.artnovax.catalog.ui.SessionListViewModel
 import com.simbiri.artnovax.home.HomeScreen
 import com.simbiri.artnovax.navigation.Destination
 import com.simbiri.artnovax.navigation.Route
+import com.simbiri.artnovax.player.ui.PlayerScreen
+import com.simbiri.artnovax.player.ui.PlayerViewModel
 import com.simbiri.artnovax.resources.Res
 import com.simbiri.artnovax.resources.journey_placeholder
 import com.simbiri.artnovax.theme.ArtNovaXTheme
@@ -83,8 +85,16 @@ fun App(
                 composable<Route.SessionDetails> { entry ->
                     val id = entry.toRoute<Route.SessionDetails>().id
                     SessionDetailsScreen(
-                        model = viewModel { SessionDetailsViewModel(services.catalog, id) },
+                        model = viewModel { SessionDetailsViewModel(services.catalog, services.runs, id) },
+                        onStart = { navController.navigate(Route.Player(id)) },
                         onBack = { navController.popBackStack() },
+                    )
+                }
+                composable<Route.Player> { entry ->
+                    val id = entry.toRoute<Route.Player>().sessionId
+                    PlayerScreen(
+                        model = viewModel { PlayerViewModel(services.runs, services.catalog, id) },
+                        onClose = { navController.popBackStack() },
                     )
                 }
                 composable<Route.DrawingTest> {
