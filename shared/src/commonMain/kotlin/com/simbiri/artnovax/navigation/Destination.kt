@@ -35,19 +35,14 @@ sealed interface Route {
     @Serializable
     data object ConfirmEmail : Route
 
-    /** Everything that shows the main navigation. */
-    @Serializable
-    data object Main : Route
-
     @Serializable
     data class SessionDetails(val id: String) : Route
 
     @Serializable
     data class Player(val sessionId: String) : Route
 
-    /** Temporary, until the way of drawing is chosen. */
     @Serializable
-    data object DrawingTest : Route
+    data class PastRun(val id: String) : Route
 
     @Serializable
     data object Home : Route

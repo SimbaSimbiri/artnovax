@@ -3,6 +3,8 @@ package com.simbiri.artnovax.drawing
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -172,7 +174,7 @@ class DrawingStateTest {
         line(y = 100f)
         val before = pixels()
         val opened = DrawingState().apply { resize(IntSize(SIZE, SIZE)) }
-        opened.open(state.strokes.toList())
+        opened.open(state.strokes.toList(), state.pageSize)
 
         assertEquals(before, ImageBitmap(SIZE, SIZE).also { opened.draw(Canvas(it)) }.toPixelMap().let { map ->
             List(SIZE * SIZE) { map[it % SIZE, it / SIZE] }
@@ -231,12 +233,93 @@ class DrawingStateTest {
     }
 
     @Test
-    fun `resizing keeps the drawing`() {
-        line(y = 100f)
+    fun `turning the screen shows the whole page and turning back changes nothing`() {
+        val wide = DrawingState().apply { resize(IntSize(400, 200)) }
+        wide.width = 12f
+        wide.start(StrokePoint(10f, 100f))
+        (1..38).forEach { wide.extend(StrokePoint(10f + it * 10, 100f)) }
+        wide.finish()
+        val before = picture(wide, 400, 200)
+
+        wide.resize(IntSize(200, 400))
+        val turned = picture(wide, 200, 400)
+        // The page is half as large and in the middle, with both ends of the line.
+        assertEquals(1f, turned[8, 200].alpha)
+        assertEquals(1f, turned[192, 200].alpha)
+        assertEquals(0f, turned[100, 100].alpha)
+
+        wide.resize(IntSize(400, 200))
+        val after = picture(wide, 400, 200)
+        assertTrue((0 until 400).all { x -> (0 until 200).all { y -> before[x, y] == after[x, y] } })
+        assertEquals(Size(400f, 200f), wide.pageSize)
+    }
+
+    @Test
+    fun `an untouched page takes the shape of the screen`() {
         state.resize(IntSize(SIZE * 2, SIZE))
+        assertEquals(Size(SIZE * 2f, SIZE.toFloat()), state.pageSize)
+
+        line(y = 100f)
+        state.undo()
+        // What was undone can come back, so the page has to stay.
+        state.resize(IntSize(SIZE, SIZE))
+        assertEquals(Size(SIZE * 2f, SIZE.toFloat()), state.pageSize)
+    }
+
+    @Test
+    fun `older drawings open with everything visible`() {
+        val far = Stroke(DrawingTool.PENCIL, Color.Black, 10f, listOf(StrokePoint(20f, 20f), StrokePoint(900f, 500f)))
+        state.open(listOf(far), page = null)
+
+        assertTrue(state.pageSize.width > 900f && state.pageSize.height > 500f)
+        val end = state.transform.toView(Offset(900f, 500f))
+        assertEquals(1f, pixelAt(end.x.toInt(), end.y.toInt()).alpha, absoluteTolerance = 0.3f)
+    }
+
+    @Test
+    fun `zooming keeps the place under the fingers and the page in view`() {
+        line(y = 100f)
+        val fingers = Offset(150f, 60f)
+        val place = state.transform.toPage(fingers)
+
+        state.zoomBy(3f, fingers)
+        assertEquals(place.x, state.transform.toPage(fingers).x, absoluteTolerance = 0.01f)
+        assertTrue(state.isZoomed)
+        // Stretched at first and drawn again afterwards, but in the same place.
+        val onLine = state.transform.toView(Offset(120f, 100f))
+        assertEquals(1f, pixelAt(onLine.x.toInt(), onLine.y.toInt()).alpha)
+        state.sharpen()
+        assertEquals(1f, pixelAt(onLine.x.toInt(), onLine.y.toInt()).alpha)
+
+        // Far too much in every direction.
+        state.zoomBy(1f, fingers, pan = Offset(9_000f, -9_000f))
+        assertEquals(0f, state.transform.toPage(Offset.Zero).x)
+        assertEquals(SIZE.toFloat(), state.transform.toPage(Offset(0f, SIZE.toFloat())).y, absoluteTolerance = 0.01f)
+
+        state.zoomBy(0.001f, fingers)
+        assertEquals(PageTransform(), state.transform)
+        assertFalse(state.isZoomed)
+    }
+
+    @Test
+    fun `strokes drawn while zoomed land where they were drawn`() {
+        state.zoomBy(2f, Offset(100f, 100f))
+        state.sharpen()
+        val from = state.transform.toPage(Offset(40f, 100f))
+        val to = state.transform.toPage(Offset(160f, 100f))
+        state.width = 6f
+        state.start(StrokePoint(from.x, from.y))
+        state.extend(StrokePoint(to.x, to.y))
+        state.finish()
 
         assertEquals(1f, pixelAt(100, 100).alpha)
+        state.showWholePage()
+        assertEquals(1f, pixelAt(100, 100).alpha)
+        assertEquals(0f, pixelAt(45, 100).alpha)
     }
+
+    private fun picture(state: DrawingState, width: Int, height: Int) =
+        ImageBitmap(width, height).also { state.draw(Canvas(it)) }.toPixelMap()
 
     @Test
     fun `a layer shows the stroke until the drawing does`() {

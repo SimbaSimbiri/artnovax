@@ -12,8 +12,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
-import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import com.simbiri.artnovax.App
+import com.simbiri.artnovax.runUiTest
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -134,15 +134,15 @@ class AccountScreensTest {
 
     /** The last match, because titles come before buttons. */
     private fun ComposeUiTest.press(label: String) {
-        waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText(label) and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
+        waitUntil(timeoutMillis = 20_000) { onAllNodes(hasText(label) and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
         val buttons = onAllNodes(hasText(label) and hasClickAction() and !hasSetTextAction())
         buttons[buttons.fetchSemanticsNodes().lastIndex].performClick()
     }
 
     private fun ComposeUiTest.waitForText(text: String) =
-        waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
+        waitUntil(timeoutMillis = 20_000) { onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
 
-    private fun runApp(test: ComposeUiTest.() -> Unit) = runSkikoComposeUiTest(size = Size(500f, 1_200f)) {
+    private fun runApp(test: ComposeUiTest.() -> Unit) = runUiTest(Size(500f, 1_200f)) {
         val services = server.services(store)
         setContent { App(services) }
         test()

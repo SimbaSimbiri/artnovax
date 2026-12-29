@@ -57,7 +57,7 @@ fun NavGraphBuilder.accountScreens(
             isVerified = account()?.isEmailVerified == true,
             onDone = {
                 // Opened from the profile, or right after logging in.
-                if (!navController.popBackStack<Route.Main>(inclusive = false)) navController.replaceAll(Route.Main)
+                if (!navController.popBackStack<Route.Profile>(inclusive = false)) navController.replaceAll(Route.Home)
             },
         )
     }
@@ -79,7 +79,7 @@ internal fun NavHostController.follow(
         is AccountState.SignedIn ->
             if (isOutside) {
                 val mustConfirm = state.isFresh && state.account.isEmailVerified == false
-                replaceAll(if (mustConfirm) Route.ConfirmEmail else Route.Main)
+                replaceAll(if (mustConfirm) Route.ConfirmEmail else Route.Home)
             }
     }
 }

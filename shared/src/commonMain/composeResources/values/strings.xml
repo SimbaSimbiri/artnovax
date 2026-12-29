@@ -6,7 +6,6 @@
     <string name="destination_profile">Me</string>
     <string name="home_title">A calmer way to create.</string>
     <string name="home_subtitle">Where art is your rest.</string>
-    <string name="journey_placeholder">Your streak, time, and mood trend will appear here.</string>
     <string name="profile_placeholder">Your profile, reminders, and privacy settings will appear here.</string>
 
     <string name="sign_up">Create account</string>
@@ -162,6 +161,7 @@
     <string name="undo">Undo</string>
     <string name="redo">Redo</string>
     <string name="clear">Clear</string>
+    <string name="show_all">Show all</string>
     <string name="pen_style">Pen: %1$s</string>
     <string name="pen_standard">Standard</string>
     <string name="pen_fast">Fast</string>
@@ -178,4 +178,51 @@
     <string name="color_blue">Blue</string>
     <string name="color_violet">Violet</string>
     <string name="color_pink">Pink</string>
+
+    <string name="journey_empty">Your journey begins with your first session. Nothing here is a competition.</string>
+    <string name="streak_now">in a row</string>
+    <string name="streak_longest">Longest: %1$d</string>
+    <string name="sessions_finished">sessions finished</string>
+    <string name="time_for_yourself">for yourself</string>
+    <plurals name="days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="mood_chart_title">How you felt</string>
+    <string name="mood_often_better">You often feel better after a session.</string>
+    <string name="mood_legend_before">Before</string>
+    <string name="mood_legend_after">After</string>
+    <string name="mood_chart_summary">Chart of your moods before and after your last %1$d sessions. The list below has the same moods in words.</string>
+    <string name="mood_chart_hint">Since %1$s. Touch a line to see the session.</string>
+    <string name="mood_chart_details">%1$s, %2$s: %3$s</string>
+    <string name="mood_change">From %1$s to %2$s</string>
+    <string name="mood_only_before">%1$s before</string>
+    <string name="mood_only_after">%1$s after</string>
+    <string name="past_sessions">Past sessions</string>
+    <string name="not_finished">not finished</string>
+    <string name="how_you_felt">How you felt</string>
+    <string name="your_note">Your note</string>
+    <string name="made_elsewhere">Drawings and texts are only on the device where you made them.</string>
+    <string name="drawing_of">Your drawing for %1$s</string>
+    <string name="delete_run">Delete this from my journey</string>
+    <string name="delete_run_question">Delete this session?</string>
+    <string name="delete_run_text">Your answers, drawings and texts from this session are deleted for good.</string>
+    <string name="delete_offline">You are offline. Connect to the internet to delete this everywhere.</string>
+    <string name="delete">Delete</string>
+    <string name="keep">Keep</string>
+    <string name="date">%1$d %2$s %3$d</string>
+    <string-array name="months">
+        <item>Jan</item>
+        <item>Feb</item>
+        <item>Mar</item>
+        <item>Apr</item>
+        <item>May</item>
+        <item>Jun</item>
+        <item>Jul</item>
+        <item>Aug</item>
+        <item>Sep</item>
+        <item>Oct</item>
+        <item>Nov</item>
+        <item>Dec</item>
+    </string-array>
 </resources>

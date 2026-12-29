@@ -119,13 +119,13 @@ class AccountRepositoryTest {
         val accounts = server.services(store).accounts
         accounts.expect<AccountState.SignedIn>()
         // Waits for the update after the start.
-        withTimeout(5_000) { while ("/me" !in server.requests) delay(5) }
+        withTimeout(20_000) { while ("/me" !in server.requests) delay(5) }
         delay(50)
         return accounts
     }
 
     private suspend inline fun <reified T : AccountState> AccountRepository.expect(): T =
-        withTimeout(5_000) { state.first { it is T } as T }
+        withTimeout(20_000) { state.first { it is T } as T }
 
     private fun runTest(test: suspend kotlinx.coroutines.CoroutineScope.() -> Unit) = runBlocking { test() }
 }

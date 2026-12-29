@@ -1,5 +1,6 @@
 package com.simbiri.artnovax.player
 
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import com.simbiri.artnovax.drawing.DrawingTool
@@ -8,10 +9,18 @@ import com.simbiri.artnovax.drawing.StrokePoint
 import kotlinx.serialization.Serializable
 import kotlin.math.roundToInt
 
+class Drawing(
+    val strokes: List<Stroke>,
+    val page: Size?,
+)
+
 /** How drawings are saved. All pens and platforms share it. */
 @Serializable
 internal class DrawingFile(
     val strokes: List<SavedStroke>,
+    /** Missing in drawings from before pages existed. */
+    val pageWidth: Float? = null,
+    val pageHeight: Float? = null,
     val version: Int = 1,
 ) {
     @Serializable
@@ -23,7 +32,12 @@ internal class DrawingFile(
         val points: List<Int>,
     )
 
-    fun toStrokes(): List<Stroke> = strokes.map { stroke ->
+    fun toDrawing() = Drawing(
+        strokes = toStrokes(),
+        page = if (pageWidth == null || pageHeight == null) null else Size(pageWidth, pageHeight),
+    )
+
+    private fun toStrokes(): List<Stroke> = strokes.map { stroke ->
         Stroke(
             tool = stroke.tool,
             color = Color(stroke.color),
@@ -34,9 +48,11 @@ internal class DrawingFile(
 
     companion object {
         fun of(
-            strokes: List<Stroke>,
+            drawing: Drawing,
         ) = DrawingFile(
-            strokes.map { stroke ->
+            pageWidth = drawing.page?.width,
+            pageHeight = drawing.page?.height,
+            strokes = drawing.strokes.map { stroke ->
                 SavedStroke(
                     tool = stroke.tool,
                     color = stroke.color.toArgb(),
@@ -45,7 +61,7 @@ internal class DrawingFile(
                         listOf((it.x * 10).roundToInt(), (it.y * 10).roundToInt(), (it.pressure * 100).roundToInt())
                     },
                 )
-            }
+            },
         )
     }
 }

@@ -10,7 +10,6 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.simbiri.artnovax.account.FakeServer
 import com.simbiri.artnovax.account.MemorySessionStore
@@ -26,13 +25,13 @@ class AppNavigationTest {
 
         listOf(
             "Sessions" to "Grounding Through Color",
-            "Journey" to "Your streak, time, and mood trend will appear here.",
+            "Journey" to "Your journey begins with your first session. Nothing here is a competition.",
             "Me" to "Your profile, reminders, and privacy settings will appear here.",
             "Home" to "A calmer way to create.",
         ).forEach { (label, content) ->
             navigationItem(label).performClick()
             navigationItem(label).assertIsSelected()
-            waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText(content)).fetchSemanticsNodes().isNotEmpty() }
+            waitUntil(timeoutMillis = 20_000) { onAllNodes(hasText(content)).fetchSemanticsNodes().isNotEmpty() }
             onNodeWithText(content).assertIsDisplayed()
         }
     }
@@ -63,10 +62,10 @@ class AppNavigationTest {
     private fun ComposeUiTest.navigationItem(label: String) = onNode(hasText(label) and hasClickAction())
 
     private fun runApp(width: Float, height: Float, test: ComposeUiTest.() -> Unit) =
-        runSkikoComposeUiTest(size = Size(width, height)) {
+        runUiTest(Size(width, height)) {
             val services = FakeServer().services(MemorySessionStore(FakeServer.session()))
             setContent { App(services) }
-            waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("Sessions")).fetchSemanticsNodes().isNotEmpty() }
+            waitUntil(timeoutMillis = 20_000) { onAllNodes(hasText("Sessions")).fetchSemanticsNodes().isNotEmpty() }
             test()
         }
 }

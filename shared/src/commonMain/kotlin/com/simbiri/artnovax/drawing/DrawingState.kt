@@ -5,12 +5,15 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.toSize
 import kotlin.math.ceil
 import kotlin.math.hypot
 
@@ -20,6 +23,9 @@ import kotlin.math.hypot
  * Finished strokes are kept twice: as data, and drawn into one picture. While
  * the user draws, only the current stroke is drawn on top of that picture, so
  * the cost of a frame does not grow with the drawing.
+ *
+ * All positions are on the page, which has a fixed size. How the page appears
+ * on the screen is up to [pageView].
  */
 class DrawingState {
     private var selectedTool by mutableStateOf(DrawingTool.PENCIL)
@@ -55,11 +61,21 @@ class DrawingState {
     private val picturePaint = Paint()
     private val clearPaint = Paint().apply { blendMode = BlendMode.Clear }
 
+    private val pageView = PageView()
+
+    /** True while the user looks at only a part of the page. */
+    var isZoomed by mutableStateOf(false)
+        private set
+
+    /** The picture has the size of the view and shows the page as it was then. */
     private var picture: ImageBitmap? = null
+    private var pictureTransform = PageTransform()
     private var pictureCanvas: Canvas? = null
     private var active: Stroke? = null
     private val smoother = StrokeSmoother()
     private var pointsInPicture = 0
+    private val pointsInView = PointsInView()
+    private val measuredInView = PointsInView()
     private var removal: Removal? = null
 
     /** Shows the current stroke instead of Compose while this is set. */
@@ -68,13 +84,45 @@ class DrawingState {
     /** Changes whenever something visible changed. */
     private var revision by mutableIntStateOf(0)
 
+    /** Zero until the drawing was visible for the first time. */
+    val pageSize: Size get() = pageView.page
+    internal val transform: PageTransform get() = pageView.transform
+
+    /**
+     * Fits the page into new space on the screen. An untouched page takes the
+     * shape of that space.
+     */
     fun resize(
         size: IntSize,
     ) {
         val current = picture
         if (size.width <= 0 || size.height <= 0 || (current?.width == size.width && current.height == size.height)) return
 
+        cancel()
+        pageView.changeView(size.toSize())
+        if (pageView.page == Size.Zero || (isEmpty && !canUndo && !canRedo)) pageView.changePage(size.toSize())
         picture = ImageBitmap(size.width, size.height).also { pictureCanvas = Canvas(it) }
+        redrawPicture()
+    }
+
+    /** Until [sharpen] is called, the picture is only stretched. */
+    internal fun zoomBy(
+        factor: Float,
+        center: Offset,
+        pan: Offset = Offset.Zero,
+    ) {
+        pageView.zoomBy(factor, center, pan)
+        isZoomed = pageView.zoom > 1f
+        revision++
+    }
+
+    /** Draws the picture again for the current zoom. */
+    internal fun sharpen() {
+        if (pictureTransform != transform) redrawPicture()
+    }
+
+    fun showWholePage() {
+        pageView.showAll()
         redrawPicture()
     }
 
@@ -125,15 +173,15 @@ class DrawingState {
         if (removal != null) return removeStrokesUntil(point)
         val stroke = active ?: return
         addPoint(point, timeMillis)
-        if (liveLayer != null) return
 
-        // Long pencil strokes move into the picture bit by bit.
+        // Long pencil strokes move into the picture bit by bit, so that
+        // finishing them does not take long. A layer above hides this.
         val finishedPoints = smoother.stablePoints - 1
         if (stroke.tool == DrawingTool.PENCIL && finishedPoints - pointsInPicture >= MAX_LIVE_POINTS) {
-            pictureCanvas?.let { renderer.drawSegments(it, stroke, pointsInPicture, finishedPoints) }
+            drawInPicture { renderer.drawSegments(it, stroke, pointsInPicture, finishedPoints) }
             pointsInPicture = finishedPoints
         }
-        revision++
+        if (liveLayer == null) revision++
     }
 
     /** Keeps the width that the user sees while drawing. */
@@ -147,13 +195,45 @@ class DrawingState {
     /** Shows the points added so far when a [LiveLayer] is in use. */
     internal fun showLive() {
         val stroke = active ?: return
-        liveLayer?.show(stroke, smoother.stablePoints, smoother.measuredPoints)
+        val layer = liveLayer ?: return
+
+        // Layers know nothing about the page, only about the screen.
+        layer.show(
+            stroke = stroke.copy(width = stroke.width * transform.scale, points = pointsInView.update(smoother.points)),
+            stablePoints = smoother.stablePoints,
+            measuredPoints = measuredInView.update(smoother.measuredPoints),
+        )
+        pointsInView.stable = smoother.stablePoints
+        measuredInView.stable = smoother.measuredPoints.size
+    }
+
+    /** Converts only what is new, because strokes can have many thousand points. */
+    private inner class PointsInView {
+        private val converted = ArrayList<StrokePoint>()
+        var stable = 0
+
+        fun update(
+            points: List<StrokePoint>,
+        ): List<StrokePoint> {
+            while (converted.size > stable) converted.removeAt(converted.lastIndex)
+            for (index in converted.size until points.size) {
+                val point = points[index]
+                val position = transform.toView(Offset(point.x, point.y))
+                converted += StrokePoint(position.x, position.y, point.pressure)
+            }
+            return converted
+        }
+
+        fun clear() {
+            converted.clear()
+            stable = 0
+        }
     }
 
     fun finish() {
         removal?.let { finishRemoval(it) }
         val stroke = active ?: return
-        pictureCanvas?.let { renderer.draw(it, stroke, pointsInPicture) }
+        drawInPicture { renderer.draw(it, stroke, pointsInPicture) }
         val complete = stroke.copy(points = smoother.points.toList())
         finished += complete
         changes += Change.Added(complete)
@@ -199,7 +279,7 @@ class DrawingState {
         when (change) {
             is Change.Added -> {
                 finished += change.stroke
-                pictureCanvas?.let { renderer.draw(it, change.stroke) }
+                drawInPicture { renderer.draw(it, change.stroke) }
                 changed()
             }
             is Change.Removed -> replaceStrokes(change.after)
@@ -215,10 +295,15 @@ class DrawingState {
         replaceStrokes(emptyList())
     }
 
-    /** Opens a saved drawing. Its strokes can be undone one by one. */
+    /**
+     * Opens a saved drawing. Its strokes can be undone one by one. Without a
+     * [page] everything that was drawn becomes visible.
+     */
     fun open(
         strokes: List<Stroke>,
+        page: Size?,
     ) {
+        pageView.changePage(page ?: pageAround(strokes))
         endActive()
         removal = null
         changes.clear()
@@ -238,8 +323,64 @@ class DrawingState {
         @Suppress("UNUSED_EXPRESSION")
         revision
 
-        picture?.let { canvas.drawImage(it, Offset.Zero, picturePaint) }
-        if (liveLayer == null) active?.let { renderer.draw(canvas, it, pointsInPicture) }
+        picture?.let { drawPicture(canvas, it) }
+        if (liveLayer == null) active?.let { stroke ->
+            onPage(canvas) { renderer.draw(canvas, stroke, pointsInPicture) }
+        }
+    }
+
+    /** Where the page is on the screen now, for drawing the paper. */
+    internal fun pageArea(): Rect {
+        @Suppress("UNUSED_EXPRESSION")
+        revision
+        return Rect(transform.offset, pageSize * transform.scale)
+    }
+
+    private fun drawPicture(
+        canvas: Canvas,
+        picture: ImageBitmap,
+    ) {
+        val stretch = transform.scale / pictureTransform.scale
+        val offset = transform.offset - pictureTransform.offset * stretch
+
+        canvas.save()
+        canvas.translate(offset.x, offset.y)
+        canvas.scale(stretch, stretch)
+        canvas.drawImage(picture, Offset.Zero, picturePaint)
+        canvas.restore()
+    }
+
+    private fun drawInPicture(
+        draw: (Canvas) -> Unit,
+    ) {
+        val canvas = pictureCanvas ?: return
+        // The user may start to draw while a zoom is still settling.
+        if (pictureTransform != transform) redrawPicture()
+        onPage(canvas) { draw(canvas) }
+    }
+
+    /** Lets [draw] use positions on the page, and nothing outside of it. */
+    private fun onPage(
+        canvas: Canvas,
+        draw: () -> Unit,
+    ) {
+        canvas.save()
+        canvas.translate(transform.offset.x, transform.offset.y)
+        canvas.scale(transform.scale, transform.scale)
+        canvas.clipRect(0f, 0f, pageSize.width, pageSize.height)
+        draw()
+        canvas.restore()
+    }
+
+    /** Drawings from before pages existed do not know their size. */
+    private fun pageAround(
+        strokes: List<Stroke>,
+    ): Size {
+        val drawn = strokes.filter { !it.tool.isEraser }
+        return Size(
+            width = maxOf(pageView.view.width, drawn.maxOfOrNull { it.bounds.right + it.width } ?: 0f),
+            height = maxOf(pageView.view.height, drawn.maxOfOrNull { it.bounds.bottom + it.width } ?: 0f),
+        )
     }
 
     /** Checks the whole way, because a fast pen jumps over thin strokes. */
@@ -293,14 +434,18 @@ class DrawingState {
         val canvas = pictureCanvas
         if (current != null && canvas != null) {
             canvas.drawRect(0f, 0f, current.width.toFloat(), current.height.toFloat(), clearPaint)
-            finished.forEach { renderer.draw(canvas, it) }
+            pictureTransform = transform
+            onPage(canvas) { finished.forEach { renderer.draw(canvas, it) } }
         }
+        isZoomed = pageView.zoom > 1f
         changed()
     }
 
     private fun endActive() {
         liveLayer?.hide()
         liveLayer = null
+        pointsInView.clear()
+        measuredInView.clear()
         active = null
         pointsInPicture = 0
     }

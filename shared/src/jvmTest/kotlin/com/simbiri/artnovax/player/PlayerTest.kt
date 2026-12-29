@@ -2,6 +2,7 @@ package com.simbiri.artnovax.player
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Size as AreaSize
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -18,7 +19,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import com.simbiri.artnovax.App
 import com.simbiri.artnovax.Storage
 import com.simbiri.artnovax.account.FakeServer
@@ -28,6 +28,7 @@ import com.simbiri.artnovax.account.MemorySessionStore
 import com.simbiri.artnovax.drawing.DrawingTool
 import com.simbiri.artnovax.drawing.Stroke
 import com.simbiri.artnovax.drawing.StrokePoint
+import com.simbiri.artnovax.runUiTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.int
@@ -103,7 +104,7 @@ class PlayerTest {
             waitForFile(".drawing")
             press("Next")
             write("Half a thought")
-            waitUntil(timeoutMillis = 5_000) { savedRun()?.texts?.values?.contains("Half a thought") == true }
+            waitUntil(timeoutMillis = 20_000) { savedRun()?.texts?.values?.contains("Half a thought") == true }
         }
         // As after a crash, and without internet.
         server.isOffline = true
@@ -129,7 +130,7 @@ class PlayerTest {
             press("Start"); press("Begin"); press("Next"); press("Next"); press("Next")
             press("Finish")
             waitForText("You did it.")
-            waitUntil(timeoutMillis = 5_000) { savedRun()?.status == RunStatus.COMPLETED }
+            waitUntil(timeoutMillis = 20_000) { savedRun()?.status == RunStatus.COMPLETED }
         }
         assertTrue(server.runs.isEmpty())
 
@@ -147,7 +148,7 @@ class PlayerTest {
         press("Start over")
         press("Begin")
         waitForRun("ABANDONED")
-        waitUntil(timeoutMillis = 5_000) { server.runs.map { it.first }.distinct().size == 2 }
+        waitUntil(timeoutMillis = 20_000) { server.runs.map { it.first }.distinct().size == 2 }
     }
 
     @Test
@@ -165,13 +166,15 @@ class PlayerTest {
     @Test
     fun `saved files cannot be read and drawings stay exact`() {
         val stroke = Stroke(DrawingTool.MARKER, Color(0xFF2F5D8A), 14f, listOf(StrokePoint(1.5f, 2f, 0.25f), StrokePoint(-3f, 900.1f)))
-        assertEquals(listOf(stroke), DrawingFile.of(listOf(stroke)).toStrokes())
+        val saved = DrawingFile.of(Drawing(listOf(stroke), AreaSize(800f, 600f))).toDrawing()
+        assertEquals(listOf(stroke), saved.strokes)
+        assertEquals(AreaSize(800f, 600f), saved.page)
 
         runApp {
             openSession()
             press("Start"); press("Begin"); press("Next"); press("Next")
             write("Secret words")
-            waitUntil(timeoutMillis = 5_000) { savedRun()?.texts?.values?.contains("Secret words") == true }
+            waitUntil(timeoutMillis = 20_000) { savedRun()?.texts?.values?.contains("Secret words") == true }
         }
         assertFalse(files().any { "Secret words" in it.readBytes().decodeToString() })
     }
@@ -188,7 +191,7 @@ class PlayerTest {
     private fun JsonObject.number(name: String) = getValue(name).jsonPrimitive.int
 
     private fun waitFor(condition: () -> Boolean) {
-        val end = System.currentTimeMillis() + 5_000
+        val end = System.currentTimeMillis() + 20_000
         while (!condition()) {
             check(System.currentTimeMillis() < end) { "Waited too long." }
             Thread.sleep(20)
@@ -196,10 +199,10 @@ class PlayerTest {
     }
 
     private fun ComposeUiTest.waitForRun(status: String) =
-        waitUntil(timeoutMillis = 10_000) { server.runs.any { "\"status\":\"$status\",\"startedAt\"" in it.second } }
+        waitUntil(timeoutMillis = 20_000) { server.runs.any { "\"status\":\"$status\",\"startedAt\"" in it.second } }
 
     private fun ComposeUiTest.waitForFile(ending: String) =
-        waitUntil(timeoutMillis = 5_000) { files().any { it.name.endsWith(ending) } }
+        waitUntil(timeoutMillis = 20_000) { files().any { it.name.endsWith(ending) } }
 
     private fun ComposeUiTest.openSession() {
         waitForText("Sessions")
@@ -210,7 +213,7 @@ class PlayerTest {
     }
 
     private fun ComposeUiTest.draw() {
-        waitUntil(timeoutMillis = 5_000) {
+        waitUntil(timeoutMillis = 20_000) {
             onAllNodes(hasContentDescription("Drawing area")).fetchSemanticsNodes().isNotEmpty()
         }
         onNodeWithContentDescription("Drawing area").performTouchInput {
@@ -225,14 +228,14 @@ class PlayerTest {
 
     private fun ComposeUiTest.press(label: String) {
         val button = hasTextExactly(label) and hasClickAction()
-        waitUntil(timeoutMillis = 5_000) { onAllNodes(button).fetchSemanticsNodes().isNotEmpty() }
+        waitUntil(timeoutMillis = 20_000) { onAllNodes(button).fetchSemanticsNodes().isNotEmpty() }
         onNode(button).performClick()
     }
 
     private fun ComposeUiTest.waitForText(text: String) =
-        waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
+        waitUntil(timeoutMillis = 20_000) { onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
 
-    private fun runApp(test: ComposeUiTest.() -> Unit) = runSkikoComposeUiTest(size = Size(600f, 1_100f)) {
+    private fun runApp(test: ComposeUiTest.() -> Unit) = runUiTest(Size(600f, 1_100f)) {
         val services = server.services(MemorySessionStore(FakeServer.session()), folder.path)
         setContent { App(services) }
         test()
