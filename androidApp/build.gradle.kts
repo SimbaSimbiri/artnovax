@@ -44,4 +44,11 @@ dependencies {
     implementation(libs.compose.runtime)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.splashscreen)
+
+    // Only for the comparison on the drawing test screen.
+    implementation(libs.compose.foundation)
+    implementation(libs.androidx.ink.authoring)
+    implementation(libs.androidx.ink.brush)
+    implementation(libs.androidx.ink.rendering)
+    implementation(libs.androidx.ink.strokes)
 }

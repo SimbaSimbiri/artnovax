@@ -37,6 +37,7 @@ kotlin {
             implementation(libs.compose.icons)
             implementation(libs.compose.resources)
             implementation(libs.navigation.compose)
+            implementation(libs.kotlinx.coroutines.core)
             implementation(libs.kotlinx.serialization.core)
         }
         jvmTest.dependencies {

@@ -14,8 +14,16 @@ import com.simbiri.artnovax.resources.destination_sessions
 import kotlinx.serialization.Serializable
 import org.jetbrains.compose.resources.StringResource
 
-/** Routes of the main areas. */
+/** Places in the app. */
 sealed interface Route {
+    /** Everything that shows the main navigation. */
+    @Serializable
+    data object Main : Route
+
+    /** Temporary, until the way of drawing is chosen. */
+    @Serializable
+    data object DrawingTest : Route
+
     @Serializable
     data object Home : Route
 
