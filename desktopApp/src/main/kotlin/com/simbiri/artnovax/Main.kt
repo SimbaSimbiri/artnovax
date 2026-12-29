@@ -12,6 +12,7 @@ import java.awt.Dimension
 import javax.imageio.ImageIO
 
 fun main() = application {
+    val services = remember { desktopServices() }
     val icon = remember {
         val stream = checkNotNull(Thread.currentThread().contextClassLoader.getResourceAsStream("icon.png"))
         BitmapPainter(stream.use(ImageIO::read).toComposeImageBitmap())
@@ -24,6 +25,6 @@ fun main() = application {
         icon = icon,
     ) {
         window.minimumSize = Dimension(400, 560)
-        App()
+        App(services)
     }
 }
