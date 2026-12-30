@@ -31,6 +31,8 @@ import com.simbiri.artnovax.catalog.ui.SessionDetailsScreen
 import com.simbiri.artnovax.catalog.ui.SessionDetailsViewModel
 import com.simbiri.artnovax.catalog.ui.SessionListScreen
 import com.simbiri.artnovax.catalog.ui.SessionListViewModel
+import com.simbiri.artnovax.editor.EditorRights
+import com.simbiri.artnovax.editor.ui.editorScreens
 import com.simbiri.artnovax.help.HelpScreen
 import com.simbiri.artnovax.help.HelpViewModel
 import com.simbiri.artnovax.home.HomeScreen
@@ -96,6 +98,11 @@ fun App(
                         ProfileScreen(
                             account = it.account,
                             onOpenHelp = openHelp,
+                            onOpenEditor = if (EditorRights(it.account).canCreate) {
+                                { navController.navigate(Route.Editor) }
+                            } else {
+                                null
+                            },
                             onConfirmEmail = { navController.navigate(Route.ConfirmEmail) },
                             onOpenReminders = { navController.navigate(Route.Reminders) },
                             onOpenPrivacy = { navController.navigate(Route.Privacy) },
@@ -104,6 +111,7 @@ fun App(
                     }
                 }
                 sessionScreens(navController, services, openHelp)
+                editorScreens(navController, services.editor) { (state as? AccountState.SignedIn)?.account }
                 settingsScreens(navController, services)
             }
         }

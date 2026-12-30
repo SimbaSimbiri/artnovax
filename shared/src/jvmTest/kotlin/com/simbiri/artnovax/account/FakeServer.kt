@@ -2,6 +2,7 @@ package com.simbiri.artnovax.account
 
 import com.simbiri.artnovax.AppServices
 import com.simbiri.artnovax.Storage
+import com.simbiri.artnovax.editor.FakeEditor
 import com.simbiri.artnovax.reminders.PlannedReminder
 import com.simbiri.artnovax.storage.Vault
 import io.ktor.client.engine.mock.MockEngine
@@ -44,6 +45,8 @@ internal class FakeServer {
     var deletionPlan = """{"canDelete":true,"blockingCommunities":[],"deletedCommunities":[],"authoredContentKept":0}"""
     var supportSuggested = false
     var helpLines = "[]"
+    var userType = "ENTHUSIAST"
+    val editor = FakeEditor()
     var reasons = """[{"code":"SUPPORTS_GOAL","goal":"GROUNDING"},{"code":"A_NEW_REASON","goal":null}]"""
 
     /** Every version of a run that arrived, with its ID. */
@@ -86,7 +89,7 @@ internal class FakeServer {
             "/me" -> ifSignedIn(request) {
                 json(
                     """{"id":"user-1","accountName":"quietpainter","emailAddress":"ada@example.org",
-                        "emailVerified":$isEmailVerified,"firstName":"Ada","somethingNew":[1]}"""
+                        "emailVerified":$isEmailVerified,"firstName":"Ada","userType":"$userType","somethingNew":[1]}"""
                 )
             }
             "/me/email-verification/confirm" -> ifSignedIn(request) {
@@ -162,7 +165,14 @@ internal class FakeServer {
                 }
             }
             "/auth/password-reset" -> respond("", HttpStatusCode.Accepted)
-            else -> if (path.startsWith("/therapy-sessions/")) {
+            else -> if (path.startsWith("/management/therapy-sessions")) {
+                ifSignedIn(request) {
+                    val answer = editor.answer(request.method, path, body)
+                    if (answer.status >= 400) error(answer.status, answer.text, "No.") else respond(
+                        answer.text, HttpStatusCode.fromValue(answer.status), JSON,
+                    )
+                }
+            } else if (path.startsWith("/therapy-sessions/")) {
                 error(404, "NOT_FOUND", "Not here.")
             } else {
                 respond("", HttpStatusCode.NoContent)

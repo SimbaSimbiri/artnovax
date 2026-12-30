@@ -48,6 +48,13 @@ fun StepVideo(
     video: YouTubeVideo,
 ) {
     val uriHandler = LocalUriHandler.current
+    val openOutside = {
+        try {
+            uriHandler.openUri(video.address)
+        } catch (_: IllegalArgumentException) {
+            // Nothing on this device opens websites.
+        }
+    }
     var isOpen by rememberSaveable(video.id) { mutableStateOf(false) }
 
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -59,12 +66,12 @@ fun StepVideo(
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = { isOpen = false }) { Text(stringResource(Res.string.video_hide)) }
-                TextButton(onClick = { uriHandler.openUri(video.address) }) {
+                TextButton(onClick = openOutside) {
                     Text(stringResource(Res.string.video_open_youtube))
                 }
             }
         } else {
-            OutlinedButton(onClick = { if (playsVideosInApp) isOpen = true else uriHandler.openUri(video.address) }) {
+            OutlinedButton(onClick = { if (playsVideosInApp) isOpen = true else openOutside() }) {
                 Icon(Icons.Outlined.PlayArrow, contentDescription = null)
                 Text(stringResource(Res.string.video_watch))
             }

@@ -34,6 +34,7 @@ internal class CurrentUserDto(
     val emailAddress: String,
     val emailVerified: Boolean,
     val firstName: String,
+    val userType: String? = null,
 )
 
 internal class AccountApi(

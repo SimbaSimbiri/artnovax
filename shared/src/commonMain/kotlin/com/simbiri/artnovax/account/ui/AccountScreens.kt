@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.simbiri.artnovax.account.Account
 import com.simbiri.artnovax.account.AccountRules
 import com.simbiri.artnovax.account.AccountState.SignedOut
+import com.simbiri.artnovax.privacy.PolicyLink
 import com.simbiri.artnovax.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -170,6 +171,7 @@ fun SignUpScreen(
             Checkbox(checked = model.emailOptIn, onCheckedChange = null)
             Text(stringResource(Res.string.email_opt_in), style = MaterialTheme.typography.bodyMedium)
         }
+        PolicyLink()
         FormMessage(model.error)
         SubmitButton(Res.string.sign_up, model.isBusy, onClick = { model.signUp() })
     }
@@ -246,6 +248,8 @@ fun ResetPasswordScreen(
 fun ProfileScreen(
     account: Account,
     onOpenHelp: () -> Unit,
+    /** Null for everyone who only uses sessions. */
+    onOpenEditor: (() -> Unit)?,
     onConfirmEmail: () -> Unit,
     onOpenReminders: () -> Unit,
     onOpenPrivacy: () -> Unit,
@@ -259,6 +263,9 @@ fun ProfileScreen(
             Button(onClick = onConfirmEmail) { Text(stringResource(Res.string.confirm_email)) }
         }
         OutlinedButton(onClick = onOpenHelp) { Text(stringResource(Res.string.help)) }
+        if (onOpenEditor != null) {
+            OutlinedButton(onClick = onOpenEditor) { Text(stringResource(Res.string.editor)) }
+        }
         OutlinedButton(onClick = onOpenReminders) { Text(stringResource(Res.string.reminders)) }
         OutlinedButton(onClick = onOpenPrivacy) { Text(stringResource(Res.string.privacy)) }
         OutlinedButton(onClick = onLogOut) { Text(stringResource(Res.string.log_out)) }
