@@ -8,6 +8,7 @@ import com.simbiri.artnovax.journey.PastRun
 import com.simbiri.artnovax.network.ApiClient
 import com.simbiri.artnovax.network.ApiResult
 import com.simbiri.artnovax.network.isNotFound
+import com.simbiri.artnovax.reminders.SavedReminders
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -171,6 +172,13 @@ class RunRepository(
         userId: String,
         history: List<PastRun>,
     ) = writing.withLock { files?.writeHistory(userId, history) }
+
+    suspend fun savedReminders(userId: String): SavedReminders? = writing.withLock { files?.readReminders(userId) }
+
+    suspend fun saveReminders(
+        userId: String,
+        reminders: SavedReminders,
+    ) = writing.withLock { files?.writeReminders(userId, reminders) }
 
     private suspend fun send(
         run: Run,

@@ -244,6 +244,7 @@ fun ResetPasswordScreen(
 fun ProfileScreen(
     account: Account,
     onConfirmEmail: () -> Unit,
+    onOpenReminders: () -> Unit,
     onOpenPrivacy: () -> Unit,
     onLogOut: () -> Unit,
 ) {
@@ -254,6 +255,7 @@ fun ProfileScreen(
             FormMessage(Res.string.email_not_confirmed, isError = false)
             Button(onClick = onConfirmEmail) { Text(stringResource(Res.string.confirm_email)) }
         }
+        OutlinedButton(onClick = onOpenReminders) { Text(stringResource(Res.string.reminders)) }
         OutlinedButton(onClick = onOpenPrivacy) { Text(stringResource(Res.string.privacy)) }
         OutlinedButton(onClick = onLogOut) { Text(stringResource(Res.string.log_out)) }
     }

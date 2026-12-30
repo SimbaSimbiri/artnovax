@@ -8,6 +8,8 @@ import com.simbiri.artnovax.journey.JourneyRepository
 import com.simbiri.artnovax.network.ApiClient
 import com.simbiri.artnovax.player.RunRepository
 import com.simbiri.artnovax.privacy.PrivacyRepository
+import com.simbiri.artnovax.reminders.ReminderRepository
+import com.simbiri.artnovax.reminders.ReminderScheduler
 import com.simbiri.artnovax.storage.Vault
 import io.ktor.client.engine.HttpClientEngine
 import kotlinx.coroutines.CoroutineScope
@@ -28,6 +30,7 @@ class AppServices(
     engine: HttpClientEngine,
     sessionStore: SessionStore,
     storage: Storage?,
+    reminderScheduler: ReminderScheduler,
     scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
 ) {
     private val client = ApiClient(engine)
@@ -38,4 +41,5 @@ class AppServices(
     val journey = JourneyRepository(client, accounts, runs)
     val suggestions = SuggestionRepository(client, accounts)
     val privacy = PrivacyRepository(client, accounts, runs)
+    val reminders = ReminderRepository(client, accounts, runs, reminderScheduler, scope)
 }

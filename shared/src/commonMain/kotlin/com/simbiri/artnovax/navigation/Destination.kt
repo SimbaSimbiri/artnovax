@@ -48,6 +48,9 @@ sealed interface Route {
     data object Privacy : Route
 
     @Serializable
+    data object Reminders : Route
+
+    @Serializable
     data object DeleteAccount : Route
 
     @Serializable

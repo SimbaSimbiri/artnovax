@@ -181,7 +181,8 @@ class JourneyTest {
         unfinishedRun("none")
     }
 
-    private fun files() = folder.resolve("runs/user-1").list().orEmpty().sorted()
+    /** Without the reminder settings, which do not belong to sessions. */
+    private fun files() = folder.resolve("runs/user-1").list().orEmpty().sorted() - "reminders"
 
     private fun ComposeUiTest.press(label: String) {
         val button = hasTextExactly(label) and hasClickAction()

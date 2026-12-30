@@ -45,6 +45,9 @@ import com.simbiri.artnovax.privacy.DeleteAccountScreen
 import com.simbiri.artnovax.privacy.DeleteAccountViewModel
 import com.simbiri.artnovax.privacy.PrivacyScreen
 import com.simbiri.artnovax.privacy.PrivacyViewModel
+import com.simbiri.artnovax.reminders.ReminderScreen
+import com.simbiri.artnovax.reminders.ReminderSettings
+import com.simbiri.artnovax.reminders.ReminderViewModel
 import com.simbiri.artnovax.theme.ArtNovaXTheme
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -80,13 +83,14 @@ fun App(
                         ProfileScreen(
                             account = it.account,
                             onConfirmEmail = { navController.navigate(Route.ConfirmEmail) },
+                            onOpenReminders = { navController.navigate(Route.Reminders) },
                             onOpenPrivacy = { navController.navigate(Route.Privacy) },
                             onLogOut = { scope.launch { services.accounts.logOut() } },
                         )
                     }
                 }
                 sessionScreens(navController, services)
-                privacyScreens(navController, services)
+                settingsScreens(navController, services)
             }
         }
     }
@@ -148,7 +152,7 @@ private fun NavGraphBuilder.sessionScreens(
     }
 }
 
-private fun NavGraphBuilder.privacyScreens(
+private fun NavGraphBuilder.settingsScreens(
     navController: NavHostController,
     services: AppServices,
 ) {
@@ -156,6 +160,17 @@ private fun NavGraphBuilder.privacyScreens(
         PrivacyScreen(
             model = viewModel { PrivacyViewModel(services.privacy) },
             onDeleteAccount = { navController.navigate(Route.DeleteAccount) },
+            onBack = { navController.popBackStack() },
+        )
+    }
+    composable<Route.Reminders> {
+        val model = viewModel { ReminderViewModel(services.reminders) }
+        val saved by model.saved.collectAsState()
+        val next by model.next.collectAsState()
+        ReminderScreen(
+            settings = saved?.settings ?: ReminderSettings(),
+            next = next,
+            onChange = model::change,
             onBack = { navController.popBackStack() },
         )
     }
