@@ -33,6 +33,16 @@ class AccountRulesTest {
     }
 
     @Test
+    fun `users may join from their 18th birthday`() {
+        val today = LocalDate(2026, 12, 30)
+
+        assertTrue(AccountRules.isOldEnough(LocalDate(2008, 12, 30), today))
+        assertFalse(AccountRules.isOldEnough(LocalDate(2008, 12, 31), today))
+        assertFalse(AccountRules.isOldEnough(LocalDate(2008, 2, 29), LocalDate(2026, 2, 28)))
+        assertTrue(AccountRules.isOldEnough(LocalDate(2008, 2, 29), LocalDate(2026, 3, 1)))
+    }
+
+    @Test
     fun `sessions are encrypted on Windows`() = runBlocking {
         if (!System.getProperty("os.name").startsWith("Windows")) return@runBlocking
         val folder = createTempDirectory("artnovax").toFile()
