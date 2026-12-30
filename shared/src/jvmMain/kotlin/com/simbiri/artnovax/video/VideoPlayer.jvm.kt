@@ -9,5 +9,7 @@ actual val playsVideosInApp: Boolean = false
 @Composable
 actual fun VideoPlayer(
     video: YouTubeVideo,
+    fromSeconds: Int,
+    events: VideoEvents,
     modifier: Modifier,
 ) = Unit

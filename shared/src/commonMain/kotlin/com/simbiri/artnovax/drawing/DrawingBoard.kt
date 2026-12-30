@@ -74,6 +74,7 @@ enum class LineWidth(
  *
  * In wide windows [header], tools and [footer] are beside the page, because
  * height is what a drawing lacks there. Otherwise they are above and below.
+ * The [overlay] covers the page, and may leave most of it free.
  */
 @Composable
 fun DrawingBoard(
@@ -81,6 +82,7 @@ fun DrawingBoard(
     modifier: Modifier = Modifier,
     header: @Composable () -> Unit = {},
     footer: @Composable () -> Unit = {},
+    overlay: @Composable () -> Unit = {},
 ) {
     var pen by rememberSaveable { mutableStateOf(availablePens.first()) }
 
@@ -103,7 +105,7 @@ fun DrawingBoard(
                     }
                     footer()
                 }
-                Page(state, pen, Modifier.weight(1f).fillMaxHeight().padding(bottom = 12.dp))
+                Page(state, pen, Modifier.weight(1f).fillMaxHeight().padding(bottom = 12.dp), overlay)
             }
         } else {
             Column(Modifier.fillMaxSize()) {
@@ -116,7 +118,7 @@ fun DrawingBoard(
                     Inks(state)
                     Widths(state)
                 }
-                Page(state, pen, Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp))
+                Page(state, pen, Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp), overlay)
                 footer()
             }
         }
@@ -128,16 +130,19 @@ private fun Page(
     state: DrawingState,
     pen: Pen,
     modifier: Modifier,
-) {
+    overlay: @Composable () -> Unit,
+) = Box(modifier) {
     val description = stringResource(Res.string.drawing_area)
     DrawingCanvas(
         state = state,
-        modifier = modifier
+        modifier = Modifier
+            .fillMaxSize()
             .clip(MaterialTheme.shapes.medium)
             .background(MaterialTheme.colorScheme.surfaceContainer)
             .semantics { contentDescription = description },
         pen = pen,
     )
+    overlay()
 }
 
 /** Scrolls sideways on phones, which leaves more room for the drawing. */

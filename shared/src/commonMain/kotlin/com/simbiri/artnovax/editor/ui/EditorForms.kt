@@ -36,6 +36,7 @@ import com.simbiri.artnovax.catalog.Intensity
 import com.simbiri.artnovax.catalog.ui.Loading
 import com.simbiri.artnovax.catalog.ui.NothingToShow
 import com.simbiri.artnovax.catalog.ui.label
+import com.simbiri.artnovax.common.Question
 import com.simbiri.artnovax.editor.ACTIVITY_CHOICES
 import com.simbiri.artnovax.editor.EditorRules
 import com.simbiri.artnovax.editor.GOAL_CHOICES

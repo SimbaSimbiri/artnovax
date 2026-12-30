@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -36,6 +35,7 @@ import com.simbiri.artnovax.catalog.ui.Loading
 import com.simbiri.artnovax.catalog.ui.NothingToShow
 import com.simbiri.artnovax.catalog.ui.SavedCopyNote
 import com.simbiri.artnovax.catalog.ui.label
+import com.simbiri.artnovax.common.Question
 import com.simbiri.artnovax.editor.EditorRules
 import com.simbiri.artnovax.editor.Gap
 import com.simbiri.artnovax.editor.ManagedSession
@@ -45,6 +45,7 @@ import com.simbiri.artnovax.editor.StageChange
 import com.simbiri.artnovax.resources.*
 import com.simbiri.artnovax.video.StepVideo
 import com.simbiri.artnovax.video.YouTubeVideo
+import com.simbiri.artnovax.video.rememberStepVideoState
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -193,7 +194,7 @@ private fun Step(
             Text(stringResource(Res.string.step_why, step.whyThisHelps), style = MaterialTheme.typography.bodyMedium)
         }
         if (step.goal.isNotBlank()) SmallText(stringResource(Res.string.editor_goal_is, step.goal))
-        step.videoUrl?.let(YouTubeVideo::of)?.let { StepVideo(it) }
+        rememberStepVideoState(step.videoUrl?.let(YouTubeVideo::of))?.let { StepVideo(it) }
         actions()
     }
 }
@@ -311,28 +312,6 @@ private fun StageActions(
         )
     }
 }
-
-@Composable
-internal fun Question(
-    title: String,
-    text: StringResource,
-    confirm: StringResource,
-    onConfirm: () -> Unit,
-    onClose: () -> Unit,
-) = AlertDialog(
-    onDismissRequest = onClose,
-    title = { Text(title) },
-    text = { Text(stringResource(text)) },
-    confirmButton = {
-        TextButton(
-            onClick = {
-                onClose()
-                onConfirm()
-            },
-        ) { Text(stringResource(confirm)) }
-    },
-    dismissButton = { TextButton(onClick = onClose) { Text(stringResource(Res.string.cancel)) } },
-)
 
 @Composable
 private fun factsOf(
