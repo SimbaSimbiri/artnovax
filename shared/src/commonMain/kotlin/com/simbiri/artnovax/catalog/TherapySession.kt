@@ -1,5 +1,6 @@
 package com.simbiri.artnovax.catalog
 
+import com.simbiri.artnovax.video.YouTubeVideo
 import kotlinx.serialization.Serializable
 
 /**
@@ -50,8 +51,11 @@ data class SessionStep(
     val modality: String,
     val estimatedDurationSeconds: Int,
     val isSkippable: Boolean = false,
+    val videoUrl: String? = null,
 ) {
     val activity: Activity get() = Activity.entries.find { it.name == modality } ?: Activity.OTHER
+
+    val video: YouTubeVideo? get() = videoUrl?.let(YouTubeVideo::of)
 
     /** At least one, because "0 min" would look like a mistake. */
     val minutes: Int get() = ((estimatedDurationSeconds + 30) / 60).coerceAtLeast(1)

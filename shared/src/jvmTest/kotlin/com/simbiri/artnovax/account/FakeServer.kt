@@ -43,6 +43,7 @@ internal class FakeServer {
     var avoided = """{"avoid":["OTHER"]}"""
     var deletionPlan = """{"canDelete":true,"blockingCommunities":[],"deletedCommunities":[],"authoredContentKept":0}"""
     var supportSuggested = false
+    var helpLines = "[]"
     var reasons = """[{"code":"SUPPORTS_GOAL","goal":"GROUNDING"},{"code":"A_NEW_REASON","goal":null}]"""
 
     /** Every version of a run that arrived, with its ID. */
@@ -102,6 +103,7 @@ internal class FakeServer {
             }
             in sessions.map { "/therapy-sessions/${it.id}" } ->
                 json(sessions.first { path.endsWith("/${it.id}") }.details)
+            "/crisis-resources" -> json(helpLines)
             "/me/recommendations" -> ifSignedIn(request) {
                 json(
                     """{"recommenderVersion":"rules-1","personalized":false,"supportSuggested":$supportSuggested,"recommendations":""" +

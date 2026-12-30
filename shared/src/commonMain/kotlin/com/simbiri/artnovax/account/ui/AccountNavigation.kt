@@ -18,6 +18,7 @@ fun NavGraphBuilder.accountScreens(
     accounts: AccountRepository,
     account: () -> Account?,
     signedOutReason: () -> AccountState.SignedOut.Reason,
+    onOpenHelp: () -> Unit,
 ) {
     // Replaces the form, which has done its part.
     val logInInstead = { emailAddress: String ->
@@ -29,6 +30,7 @@ fun NavGraphBuilder.accountScreens(
             reason = signedOutReason(),
             onSignUp = { navController.navigate(Route.SignUp) },
             onLogIn = { navController.navigate(Route.LogIn()) },
+            onOpenHelp = onOpenHelp,
         )
     }
     composable<Route.SignUp> {

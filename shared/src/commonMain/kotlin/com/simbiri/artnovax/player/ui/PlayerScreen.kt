@@ -67,6 +67,7 @@ import com.simbiri.artnovax.drawing.DrawingBoard
 import com.simbiri.artnovax.player.Run
 import com.simbiri.artnovax.player.RunStage
 import com.simbiri.artnovax.resources.*
+import com.simbiri.artnovax.video.StepVideo
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -74,13 +75,14 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun PlayerScreen(
     model: PlayerViewModel,
+    onOpenHelp: () -> Unit,
     onClose: () -> Unit,
 ) {
     CountTimeWhileVisible(model)
     val run = model.run
 
     Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(horizontal = 16.dp)) {
-        TopRow(run, model.isPaused, onPause = model::togglePause, onClose)
+        TopRow(run, model.isPaused, onPause = model::togglePause, onOpenHelp, onClose)
 
         when {
             model.isMissing -> Centered {
@@ -89,7 +91,7 @@ fun PlayerScreen(
             }
             run == null -> Centered { CircularProgressIndicator() }
             run.stage == RunStage.BEFORE -> Before(run, model)
-            run.stage == RunStage.STEPS -> run.step?.let { StepStage(it, run, model) }
+            run.stage == RunStage.STEPS -> run.step?.let { StepStage(it, run, model, onOpenHelp) }
             run.stage == RunStage.AFTER -> After(run, model)
             run.stage == RunStage.DONE -> Done(run, onClose)
         }
@@ -121,6 +123,7 @@ private fun TopRow(
     run: Run?,
     isPaused: Boolean,
     onPause: () -> Unit,
+    onOpenHelp: () -> Unit,
     onClose: () -> Unit,
 ) {
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -140,6 +143,9 @@ private fun TopRow(
             TextButton(onClick = onPause) {
                 Text(stringResource(if (isPaused) Res.string.resume else Res.string.pause))
             }
+        } else {
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = onOpenHelp) { Text(stringResource(Res.string.help)) }
         }
     }
 }
@@ -163,12 +169,14 @@ private fun ColumnScope.StepStage(
     step: SessionStep,
     run: Run,
     model: PlayerViewModel,
+    onOpenHelp: () -> Unit,
 ) {
     if (model.isPaused) {
         Centered(Modifier.weight(1f)) {
             Title(stringResource(Res.string.paused))
             Text(stringResource(Res.string.paused_text), textAlign = TextAlign.Center)
             Button(onClick = model::togglePause) { Text(stringResource(Res.string.resume)) }
+            TextButton(onClick = onOpenHelp) { Text(stringResource(Res.string.help)) }
         }
         return
     }
@@ -185,6 +193,7 @@ private fun ColumnScope.StepStage(
                 Column(Modifier.fillMaxWidth().padding(bottom = 8.dp), Arrangement.spacedBy(4.dp)) {
                     Title(step.title)
                     Text(step.instructions, style = MaterialTheme.typography.bodyLarge)
+                    step.video?.let { StepVideo(it) }
                 }
             },
             footer = buttons,
@@ -195,6 +204,7 @@ private fun ColumnScope.StepStage(
     Page(Modifier.weight(1f)) {
         Title(step.title)
         Text(step.instructions, style = MaterialTheme.typography.bodyLarge)
+        step.video?.let { StepVideo(it) }
         when {
             step.activity == Activity.BREATHING -> BreathingGuide()
             step.activity.isWritten -> {

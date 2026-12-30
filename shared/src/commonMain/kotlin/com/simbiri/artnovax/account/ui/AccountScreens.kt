@@ -45,6 +45,7 @@ fun WelcomeScreen(
     reason: SignedOut.Reason,
     onSignUp: () -> Unit,
     onLogIn: () -> Unit,
+    onOpenHelp: () -> Unit,
 ) {
     Column(
         modifier = Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
@@ -79,6 +80,7 @@ fun WelcomeScreen(
         val buttonModifier = Modifier.widthIn(max = 320.dp).fillMaxWidth().heightIn(min = 52.dp)
         Button(onClick = onSignUp, modifier = buttonModifier) { Text(stringResource(Res.string.sign_up)) }
         OutlinedButton(onClick = onLogIn, modifier = buttonModifier) { Text(stringResource(Res.string.log_in)) }
+        TextButton(onClick = onOpenHelp) { Text(stringResource(Res.string.help)) }
     }
 }
 
@@ -243,6 +245,7 @@ fun ResetPasswordScreen(
 @Composable
 fun ProfileScreen(
     account: Account,
+    onOpenHelp: () -> Unit,
     onConfirmEmail: () -> Unit,
     onOpenReminders: () -> Unit,
     onOpenPrivacy: () -> Unit,
@@ -255,6 +258,7 @@ fun ProfileScreen(
             FormMessage(Res.string.email_not_confirmed, isError = false)
             Button(onClick = onConfirmEmail) { Text(stringResource(Res.string.confirm_email)) }
         }
+        OutlinedButton(onClick = onOpenHelp) { Text(stringResource(Res.string.help)) }
         OutlinedButton(onClick = onOpenReminders) { Text(stringResource(Res.string.reminders)) }
         OutlinedButton(onClick = onOpenPrivacy) { Text(stringResource(Res.string.privacy)) }
         OutlinedButton(onClick = onLogOut) { Text(stringResource(Res.string.log_out)) }

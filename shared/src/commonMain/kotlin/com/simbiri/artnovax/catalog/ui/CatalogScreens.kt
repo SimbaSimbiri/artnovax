@@ -249,6 +249,7 @@ private fun Step(
                 listOfNotNull(
                     stringResource(step.activity.label),
                     stringResource(Res.string.minutes, step.minutes),
+                    if (step.video != null) stringResource(Res.string.step_with_video) else null,
                     if (step.isSkippable) stringResource(Res.string.step_optional) else null,
                 ).joinToString(" · ")
             )

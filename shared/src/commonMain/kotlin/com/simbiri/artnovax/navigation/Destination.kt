@@ -35,6 +35,10 @@ sealed interface Route {
     @Serializable
     data object ConfirmEmail : Route
 
+    /** Open to everyone, also without an account. */
+    @Serializable
+    data object Help : Route
+
     @Serializable
     data class SessionDetails(val id: String) : Route
 
