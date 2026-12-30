@@ -48,7 +48,7 @@ class VideoTest {
         }
         setContent {
             CompositionLocalProvider(LocalUriHandler provides handler) {
-                StepVideo(checkNotNull(YouTubeVideo.of("https://youtu.be/pY0Ldqwmz_Q")))
+                StepVideo(StepVideoState(checkNotNull(YouTubeVideo.of("https://youtu.be/pY0Ldqwmz_Q"))))
             }
         }
         waitForIdle()

@@ -278,7 +278,13 @@
     <string name="step_with_video">with video</string>
     <string name="video_watch">Watch the video</string>
     <string name="video_hide">Close the video</string>
-    <string name="video_open_youtube">Open in YouTube</string>
+    <string name="video_smaller">Smaller</string>
+    <string name="video_larger">Larger</string>
+    <string name="video_resize">Drag to change the size of the video</string>
+    <string name="video_leave">Leave your session?</string>
+    <string name="video_leave_text">This opens YouTube, outside of ArtNovaX. Everything you did here is saved.</string>
+    <string name="video_leave_confirm">Open YouTube</string>
+    <string name="video_stay">Stay here</string>
     <string name="video_from_youtube">The video comes from YouTube. YouTube learns that you watch it.</string>
 
     <string name="editor">Create sessions</string>

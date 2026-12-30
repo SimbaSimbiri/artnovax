@@ -67,7 +67,10 @@ import com.simbiri.artnovax.drawing.DrawingBoard
 import com.simbiri.artnovax.player.Run
 import com.simbiri.artnovax.player.RunStage
 import com.simbiri.artnovax.resources.*
+import com.simbiri.artnovax.video.FloatingVideo
 import com.simbiri.artnovax.video.StepVideo
+import com.simbiri.artnovax.video.WatchButton
+import com.simbiri.artnovax.video.rememberStepVideoState
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -171,6 +174,8 @@ private fun ColumnScope.StepStage(
     model: PlayerViewModel,
     onOpenHelp: () -> Unit,
 ) {
+    val video = rememberStepVideoState(step.video)
+
     if (model.isPaused) {
         Centered(Modifier.weight(1f)) {
             Title(stringResource(Res.string.paused))
@@ -193,10 +198,11 @@ private fun ColumnScope.StepStage(
                 Column(Modifier.fillMaxWidth().padding(bottom = 8.dp), Arrangement.spacedBy(4.dp)) {
                     Title(step.title)
                     Text(step.instructions, style = MaterialTheme.typography.bodyLarge)
-                    step.video?.let { StepVideo(it) }
+                    video?.let { WatchButton(it) }
                 }
             },
             footer = buttons,
+            overlay = { video?.let { FloatingVideo(it) } },
         )
         return
     }
@@ -204,7 +210,7 @@ private fun ColumnScope.StepStage(
     Page(Modifier.weight(1f)) {
         Title(step.title)
         Text(step.instructions, style = MaterialTheme.typography.bodyLarge)
-        step.video?.let { StepVideo(it) }
+        video?.let { StepVideo(it) }
         when {
             step.activity == Activity.BREATHING -> BreathingGuide()
             step.activity.isWritten -> {
