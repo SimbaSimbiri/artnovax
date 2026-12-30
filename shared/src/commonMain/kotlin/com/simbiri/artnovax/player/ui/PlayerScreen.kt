@@ -46,6 +46,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -64,6 +65,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.simbiri.artnovax.catalog.Activity
 import com.simbiri.artnovax.catalog.SessionStep
 import com.simbiri.artnovax.drawing.DrawingBoard
+import com.simbiri.artnovax.focus.FocusChoices
+import com.simbiri.artnovax.focus.FocusRepository
+import com.simbiri.artnovax.focus.KeepFocus
 import com.simbiri.artnovax.player.Run
 import com.simbiri.artnovax.player.RunStage
 import com.simbiri.artnovax.resources.*
@@ -78,11 +82,18 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun PlayerScreen(
     model: PlayerViewModel,
+    focus: FocusRepository,
     onOpenHelp: () -> Unit,
     onClose: () -> Unit,
 ) {
     CountTimeWhileVisible(model)
     val run = model.run
+    val focusSettings by focus.settings.collectAsState()
+    val focusChoices = @Composable { FocusChoices(focusSettings, focus::change) }
+
+    // A pause also gives back the rest of the device.
+    val isPracticing = run?.stage == RunStage.STEPS || run?.stage == RunStage.AFTER
+    if (isPracticing && !model.isPaused) KeepFocus(focusSettings)
 
     Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(horizontal = 16.dp)) {
         TopRow(run, model.isPaused, onPause = model::togglePause, onOpenHelp, onClose)
@@ -93,8 +104,8 @@ fun PlayerScreen(
                 OutlinedButton(onClick = model::load) { Text(stringResource(Res.string.try_again)) }
             }
             run == null -> Centered { CircularProgressIndicator() }
-            run.stage == RunStage.BEFORE -> Before(run, model)
-            run.stage == RunStage.STEPS -> run.step?.let { StepStage(it, run, model, onOpenHelp) }
+            run.stage == RunStage.BEFORE -> Before(run, model, focusChoices)
+            run.stage == RunStage.STEPS -> run.step?.let { StepStage(it, run, model, onOpenHelp, focusChoices) }
             run.stage == RunStage.AFTER -> After(run, model)
             run.stage == RunStage.DONE -> Done(run, onClose)
         }
@@ -157,11 +168,14 @@ private fun TopRow(
 private fun Before(
     run: Run,
     model: PlayerViewModel,
+    focusChoices: @Composable () -> Unit,
 ) = Page {
     Title(run.session.title)
     Text(stringResource(Res.string.leave_any_time), style = MaterialTheme.typography.bodyLarge)
     Question(Res.string.mood_before)
     Scale(MOODS, run.moodBefore, model::chooseMoodBefore)
+    Question(Res.string.focus)
+    focusChoices()
     Button(onClick = model::begin, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
         Text(stringResource(Res.string.begin))
     }
@@ -173,6 +187,7 @@ private fun ColumnScope.StepStage(
     run: Run,
     model: PlayerViewModel,
     onOpenHelp: () -> Unit,
+    focusChoices: @Composable () -> Unit,
 ) {
     val video = rememberStepVideoState(step.video)
 
@@ -182,6 +197,7 @@ private fun ColumnScope.StepStage(
             Text(stringResource(Res.string.paused_text), textAlign = TextAlign.Center)
             Button(onClick = model::togglePause) { Text(stringResource(Res.string.resume)) }
             TextButton(onClick = onOpenHelp) { Text(stringResource(Res.string.help)) }
+            Box(Modifier.widthIn(max = 400.dp)) { focusChoices() }
         }
         return
     }

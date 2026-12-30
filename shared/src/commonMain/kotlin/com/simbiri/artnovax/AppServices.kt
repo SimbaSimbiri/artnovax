@@ -4,6 +4,7 @@ import com.simbiri.artnovax.account.AccountRepository
 import com.simbiri.artnovax.account.SessionStore
 import com.simbiri.artnovax.catalog.CatalogRepository
 import com.simbiri.artnovax.editor.EditorRepository
+import com.simbiri.artnovax.focus.FocusRepository
 import com.simbiri.artnovax.help.HelpLineRepository
 import com.simbiri.artnovax.home.SuggestionRepository
 import com.simbiri.artnovax.journey.JourneyRepository
@@ -44,6 +45,7 @@ class AppServices(
     val editor = EditorRepository(client, accounts)
     val reports = ReportRepository(client, accounts)
     val team = TeamRepository(client, accounts)
+    val focus = FocusRepository(storage?.folder, scope)
     val helpLines = HelpLineRepository(client, storage?.folder)
     val runs = RunRepository(client, accounts, storage, scope)
     val journey = JourneyRepository(client, accounts, runs)

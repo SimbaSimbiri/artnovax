@@ -197,6 +197,7 @@ private fun NavGraphBuilder.sessionScreens(
         val id = entry.toRoute<Route.Player>().sessionId
         PlayerScreen(
             model = viewModel { PlayerViewModel(services.runs, services.catalog, id) },
+            focus = services.focus,
             onOpenHelp = onOpenHelp,
             onClose = { navController.popBackStack() },
         )
