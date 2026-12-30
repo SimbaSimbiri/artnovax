@@ -405,4 +405,47 @@
     <string name="role_events_moderator">Events moderator</string>
     <string name="role_administrator">Administrator</string>
     <string name="role_developer">Developer</string>
+
+    <string name="security">Password and devices</string>
+    <string name="change_password">Change password</string>
+    <string name="change_password_text">You stay logged in here. All other devices are logged out.</string>
+    <string name="current_password">Current password</string>
+    <string name="password_changed">Your password is changed.</string>
+    <string name="error_current_password">The current password is not correct. After several wrong tries, wait a few minutes.</string>
+    <string name="error_same_password">Please choose a password that differs from the current one.</string>
+    <string name="log_in_with_new_password">Your password is changed. Please log in with the new one.</string>
+    <string name="log_out_everywhere">Log out on all devices</string>
+    <string name="log_out_everywhere_text">Useful if you lost a device or used one that is not yours.</string>
+    <string name="log_out_everywhere_question">Log out everywhere?</string>
+    <string name="log_out_everywhere_answer">This includes the device you are using now. You can log in again at any time.</string>
+
+    <string name="report">Report a problem</string>
+    <string name="report_text">Tell us what is wrong with this session. Our team reads every report, but not at once. If you feel unwell or need someone now, please use the help lines.</string>
+    <string name="report_reason_upsetting">It upset me or did not feel safe</string>
+    <string name="report_reason_culture">It does not respect a culture</string>
+    <string name="report_reason_inaccurate">Something in it is wrong</string>
+    <string name="report_reason_technical">Something does not work</string>
+    <string name="report_reason_other">Something else</string>
+    <string name="report_needs_reason">Please choose what is wrong.</string>
+    <string name="report_details">What happened?</string>
+    <string name="report_details_hint">Can stay empty. The team does not see your name.</string>
+    <string name="report_send">Send report</string>
+    <string name="report_sent">Thank you. We will look into it.</string>
+    <string name="report_support">We are sorry that this session was hard for you. You can stop here and take a break. If you would like to talk to someone, the help lines are here for you.</string>
+    <string name="report_already_sent">You already reported this session. We are looking into it.</string>
+
+    <string name="reports">Reports from users</string>
+    <string name="reports_text">What users find wrong with sessions. Names are never shown.</string>
+    <string name="reports_text_author">What users find wrong with your sessions. Names are never shown. An administrator closes the reports.</string>
+    <string name="reports_open">Open</string>
+    <string name="reports_resolved">Fixed</string>
+    <string name="reports_dismissed">No change needed</string>
+    <string name="reports_none">There is nothing here.</string>
+    <string name="report_open_session">Open session</string>
+    <string name="report_resolve">Mark as fixed</string>
+    <string name="report_dismiss">No change needed</string>
+    <string name="report_close_question">Close this report?</string>
+    <string name="report_resolve_text">Do this once the session is corrected or taken offline. You cannot open the report again.</string>
+    <string name="report_dismiss_text">The session stays as it is. You cannot open the report again.</string>
+    <string name="report_close">Close report</string>
 </resources>

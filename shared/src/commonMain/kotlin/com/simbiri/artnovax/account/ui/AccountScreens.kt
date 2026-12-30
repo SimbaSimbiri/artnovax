@@ -75,6 +75,7 @@ fun WelcomeScreen(
         when (reason) {
             SignedOut.Reason.NONE -> Unit
             SignedOut.Reason.EXPIRED -> FormMessage(Res.string.session_expired, false, TextAlign.Center)
+            SignedOut.Reason.PASSWORD_CHANGED -> FormMessage(Res.string.log_in_with_new_password, false, TextAlign.Center)
             SignedOut.Reason.DELETED -> FormMessage(Res.string.account_deleted, false, TextAlign.Center)
         }
 
@@ -270,6 +271,7 @@ fun ProfileScreen(
     onOpenTeam: (() -> Unit)?,
     onConfirmEmail: () -> Unit,
     onOpenReminders: () -> Unit,
+    onOpenSecurity: () -> Unit,
     onOpenPrivacy: () -> Unit,
     onLogOut: () -> Unit,
 ) {
@@ -288,13 +290,14 @@ fun ProfileScreen(
             OutlinedButton(onClick = onOpenTeam) { Text(stringResource(Res.string.team)) }
         }
         OutlinedButton(onClick = onOpenReminders) { Text(stringResource(Res.string.reminders)) }
+        OutlinedButton(onClick = onOpenSecurity) { Text(stringResource(Res.string.security)) }
         OutlinedButton(onClick = onOpenPrivacy) { Text(stringResource(Res.string.privacy)) }
         OutlinedButton(onClick = onLogOut) { Text(stringResource(Res.string.log_out)) }
     }
 }
 
 @Composable
-private fun NewPasswordField(
+internal fun NewPasswordField(
     state: TextFieldState,
     isWrong: Boolean,
     onDone: (() -> Unit)? = null,

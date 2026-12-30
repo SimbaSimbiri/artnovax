@@ -150,6 +150,39 @@ class AccountScreensTest {
     }
 
     @Test
+    fun `changing the password and logging out everywhere`() {
+        runBlocking { store.save(FakeServer.session()) }
+        runApp {
+            press("Me")
+            press("Password and devices")
+            type("Current password", "not the right one")
+            type("New password", "another quiet morning")
+            pressChange()
+            waitForText("The current password is not correct. After several wrong tries, wait a few minutes.")
+
+            clear("Current password")
+            type("Current password", FakeServer.PASSWORD)
+            clear("New password")
+            type("New password", FakeServer.PASSWORD)
+            pressChange()
+            waitForText("Please choose a password that differs from the current one.")
+
+            clear("New password")
+            type("New password", "another quiet morning")
+            pressChange()
+            waitForText("Your password is changed.")
+            assertEquals("another quiet morning", server.password)
+
+            press("Log out on all devices")
+            waitForText("Log out everywhere?")
+            press("Log out")
+            waitForText("A calmer way to create.")
+            assertTrue("/me/sessions" in server.requests)
+            assertNull(runBlocking { store.load() })
+        }
+    }
+
+    @Test
     fun `being offline is explained`() = runApp {
         server.isOffline = true
         press("Log in")
@@ -164,6 +197,10 @@ class AccountScreensTest {
         runBlocking { store.save(FakeServer.session(number = 50)) }
         runApp { waitForText("Please log in again to continue.") }
     }
+
+    /** The title has the same text but is no button. */
+    private fun ComposeUiTest.pressChange() =
+        onNode(hasText("Change password") and hasClickAction()).performScrollTo().performClick()
 
     private fun ComposeUiTest.fillSignUp() {
         type("Email", "ada@example.org")

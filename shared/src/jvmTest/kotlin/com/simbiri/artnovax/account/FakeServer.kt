@@ -54,6 +54,15 @@ internal class FakeServer {
     /** Email addresses with the number of their role. */
     val invitations: MutableMap<String, Int> = ConcurrentHashMap()
     var registration = ""
+    var password = PASSWORD
+
+    /** Logging in fails, although the rest works. */
+    var isLoginBroken = false
+
+    /** Open reports with their ID, as the server answers them. */
+    val reports: MutableMap<String, String> = ConcurrentHashMap()
+    val decisions: MutableList<String> = CopyOnWriteArrayList()
+    var lastReport = ""
     var reasons = """[{"code":"SUPPORTS_GOAL","goal":"GROUNDING"},{"code":"A_NEW_REASON","goal":null}]"""
 
     /** Every version of a run that arrived, with its ID. */
@@ -83,7 +92,7 @@ internal class FakeServer {
                     json("""{"userId":"user-1"}""", HttpStatusCode.Created)
                 }
             "/auth/login" ->
-                if (PASSWORD in body) tokens() else respond(
+                if (isLoginBroken) error(500, "UNKNOWN_ERROR", "Broken.") else if (password in body) tokens() else respond(
                     """{"code":"INVALID_CREDENTIALS","message":"Wrong."}""", HttpStatusCode.Unauthorized, JSON,
                 )
             "/auth/refresh" -> {
@@ -101,6 +110,40 @@ internal class FakeServer {
                     """{"id":"user-1","accountName":"quietpainter","emailAddress":"ada@example.org",
                         "emailVerified":$isEmailVerified,"firstName":"Ada","userType":"$userType","somethingNew":[1]}"""
                 )
+            }
+            "/me/password" -> ifSignedIn(request) {
+                val change = Json.parseToJsonElement(body).jsonObject.mapValues { it.value.jsonPrimitive.content }
+                when {
+                    change["currentPassword"] != password -> respond(
+                        """{"code":"CURRENT_PASSWORD_NOT_VERIFIED","message":"No."}""", HttpStatusCode.Forbidden, JSON,
+                    )
+                    change["newPassword"] == password -> respond(
+                        """{"code":"PASSWORD_REUSE_NOT_ALLOWED","message":"No."}""", HttpStatusCode.BadRequest, JSON,
+                    )
+                    else -> {
+                        password = change.getValue("newPassword")
+                        endSession()
+                        respond("", HttpStatusCode.NoContent)
+                    }
+                }
+            }
+            "/me/sessions" -> ifSignedIn(request) {
+                endSession()
+                respond("", HttpStatusCode.NoContent)
+            }
+            in sessions.map { "/therapy-sessions/${it.id}/reports" } -> ifSignedIn(request) {
+                if (lastReport.isNotEmpty()) return@ifSignedIn error(409, "DUPLICATE_RESOURCE", "Already reported.")
+                lastReport = body
+                json("""{"id":"r","supportSuggested":${"UPSETTING" in body}}""", HttpStatusCode.Created)
+            }
+            "/management/content-reports" -> ifSignedIn(request) {
+                val isOpen = request.url.parameters["status"] == "OPEN"
+                json(if (isOpen) reports.values.joinToString(",", "[", "]") else "[]")
+            }
+            in reports.keys.map { "/management/content-reports/$it" } -> ifSignedIn(request) {
+                reports -= path.substringAfterLast("/")
+                decisions += body
+                respond("", HttpStatusCode.NoContent)
             }
             "/me/email-verification/confirm" -> ifSignedIn(request) {
                 if ("12345678" in body) {

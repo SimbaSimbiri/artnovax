@@ -26,6 +26,9 @@ sealed interface AccountState {
             /** The server ended the session. */
             EXPIRED,
 
+            /** Logging in again afterwards failed, for example offline. */
+            PASSWORD_CHANGED,
+
             /** The user deleted the account. */
             DELETED,
         }
@@ -114,6 +117,51 @@ class AccountRepository(
                 mutex.withLock { forget(Reason.DELETED) }
             }
         }
+        return result
+    }
+
+    /**
+     * The server ends every session, also this one. So the user is logged in
+     * again with the new password, without noticing.
+     */
+    suspend fun changePassword(
+        currentPassword: String,
+        newPassword: String,
+    ): ApiResult<Unit> = withContext(NonCancellable) {
+        val token = mutex.withLock { session?.accessToken }
+            ?: return@withContext ApiResult.Failure(ApiError.Unauthorized)
+        val result = replacePassword(currentPassword, newPassword)
+        if (result != ApiResult.Failure(ApiError.Unauthorized)) return@withContext result
+
+        when (val renewed = renew(token)) {
+            is ApiResult.Success -> replacePassword(currentPassword, newPassword)
+            is ApiResult.Failure -> renewed
+        }
+    }
+
+    /** Other requests wait meanwhile, and then use the new session. */
+    private suspend fun replacePassword(
+        currentPassword: String,
+        newPassword: String,
+    ): ApiResult<Unit> = mutex.withLock {
+        val current = session ?: return@withLock ApiResult.Failure(ApiError.Unauthorized)
+        val result = api.changePassword(currentPassword, newPassword, current.accessToken)
+
+        if (result is ApiResult.Success) {
+            when (val tokens = api.logIn(current.account.emailAddress, newPassword)) {
+                is ApiResult.Success -> keep(
+                    current.copy(accessToken = tokens.data.accessToken, refreshToken = tokens.data.refreshToken)
+                )
+                is ApiResult.Failure -> forget(Reason.PASSWORD_CHANGED)
+            }
+        }
+        result
+    }
+
+    /** Needs the server, unlike [logOut]. */
+    suspend fun logOutEverywhere(): ApiResult<Unit> {
+        val result = authorized { api.logOutEverywhere(it) }
+        if (result is ApiResult.Success) withContext(NonCancellable) { mutex.withLock { forget(Reason.NONE) } }
         return result
     }
 

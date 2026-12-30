@@ -11,6 +11,7 @@ import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 
 class AccountRepositoryTest {
@@ -50,6 +51,39 @@ class AccountRepositoryTest {
         assertEquals(1, server.renewals)
         assertEquals("refresh-2", store.load()?.refreshToken)
         accounts.expect<AccountState.SignedIn>()
+    }
+
+    @Test
+    fun `changing the password keeps this device logged in`() = runTest {
+        val accounts = signedIn()
+        val before = store.load()?.accessToken
+
+        assertEquals(ApiResult.Success(Unit), accounts.changePassword(FakeServer.PASSWORD, "another quiet morning"))
+
+        assertNotEquals(before, store.load()?.accessToken)
+        accounts.updateAccount()
+        accounts.expect<AccountState.SignedIn>()
+        assertEquals(0, server.renewals)
+    }
+
+    @Test
+    fun `the password can be changed with an expired token`() = runTest {
+        val accounts = signedIn()
+        server.expireAccessToken()
+
+        assertEquals(ApiResult.Success(Unit), accounts.changePassword(FakeServer.PASSWORD, "another quiet morning"))
+        assertEquals("another quiet morning", server.password)
+        accounts.expect<AccountState.SignedIn>()
+    }
+
+    @Test
+    fun `a changed password is explained when logging in again fails`() = runTest {
+        val accounts = signedIn()
+        server.isLoginBroken = true
+
+        assertEquals(ApiResult.Success(Unit), accounts.changePassword(FakeServer.PASSWORD, "another quiet morning"))
+        assertEquals(AccountState.SignedOut.Reason.PASSWORD_CHANGED, accounts.expect<AccountState.SignedOut>().reason)
+        assertNull(store.load())
     }
 
     @Test
