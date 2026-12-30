@@ -68,6 +68,8 @@ import com.simbiri.artnovax.drawing.DrawingBoard
 import com.simbiri.artnovax.focus.FocusChoices
 import com.simbiri.artnovax.focus.FocusRepository
 import com.simbiri.artnovax.focus.KeepFocus
+import com.simbiri.artnovax.media.MediaOwner
+import com.simbiri.artnovax.media.StepMedia
 import com.simbiri.artnovax.player.Run
 import com.simbiri.artnovax.player.RunStage
 import com.simbiri.artnovax.resources.*
@@ -215,6 +217,7 @@ private fun ColumnScope.StepStage(
                     Title(step.title)
                     Text(step.instructions, style = MaterialTheme.typography.bodyLarge)
                     video?.let { WatchButton(it) }
+                    StepMedia(MediaOwner(run.session.id), step.assets, isCompact = true)
                 }
             },
             footer = buttons,
@@ -227,6 +230,7 @@ private fun ColumnScope.StepStage(
         Title(step.title)
         Text(step.instructions, style = MaterialTheme.typography.bodyLarge)
         video?.let { StepVideo(it) }
+        StepMedia(MediaOwner(run.session.id), step.assets)
         when {
             step.activity == Activity.BREATHING -> BreathingGuide()
             step.activity.isWritten -> {

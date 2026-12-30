@@ -47,6 +47,9 @@ import com.simbiri.artnovax.catalog.SessionDetails
 import com.simbiri.artnovax.catalog.SessionStep
 import com.simbiri.artnovax.catalog.SessionSummary
 import com.simbiri.artnovax.catalog.intensityOf
+import com.simbiri.artnovax.media.KeepOffline
+import com.simbiri.artnovax.media.MediaOwner
+import com.simbiri.artnovax.media.MediaPicture
 import com.simbiri.artnovax.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -194,6 +197,8 @@ private fun Details(
                     Text(it, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                 }
                 Facts(session.estimatedDurationMinutes, session.steps.size, session.intensity)
+                val owner = MediaOwner(session.id)
+                session.coverAsset?.takeIf { it.isPicture }?.let { MediaPicture(owner, it) }
                 SavedCopyNote(loading, onRetry)
                 Text(session.description, style = MaterialTheme.typography.bodyLarge)
 
@@ -203,6 +208,7 @@ private fun Details(
                     Text(goals.joinToString(" · "), style = MaterialTheme.typography.bodyLarge)
                 }
                 if (session.cautions.isNotEmpty()) Cautions(session.cautions)
+                KeepOffline(owner, session.media)
                 SectionTitle(Res.string.session_steps)
             }
         }

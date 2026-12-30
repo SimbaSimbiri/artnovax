@@ -23,6 +23,10 @@ internal class RunFiles(
         read(userId, name)?.let { attempt { json.decodeFromString<Run>(it) } }
     }
 
+    /** Of everyone who uses this device. */
+    fun readAllRuns(): List<Run> = attempt { SystemFileSystem.list(Path(storage.folder, "runs")).map { it.name } }
+        .orEmpty().flatMap(::readRuns)
+
     fun write(run: Run) = write(run.userId, run.id + RUN, json.encodeToString(run))
 
     /** Removes the run together with its drawings. */

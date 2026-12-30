@@ -28,6 +28,11 @@ class CatalogRepository(
 
     suspend fun savedDetails(id: String): SessionDetails? = mutex.withLock { read().details[id] }
 
+    /** The hashes of all pictures and recordings of saved sessions. */
+    suspend fun usedMedia(): Set<String> = mutex.withLock {
+        read().details.values.flatMapTo(mutableSetOf()) { details -> details.media.map { it.sha256 } }
+    }
+
     suspend fun loadSessions(): ApiResult<List<SessionSummary>> {
         val sessions = mutableListOf<SessionSummary>()
 

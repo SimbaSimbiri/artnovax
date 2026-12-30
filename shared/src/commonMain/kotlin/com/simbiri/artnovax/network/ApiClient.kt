@@ -17,6 +17,11 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import io.ktor.serialization.ContentConvertException
+import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.client.request.put
+import io.ktor.client.plugins.timeout
+import io.ktor.http.content.ByteArrayContent
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.io.IOException
 import kotlinx.serialization.SerializationException
@@ -70,6 +75,36 @@ class ApiClient(
         path: String,
         token: String? = null,
     ): ApiResult<T> = read(send(HttpMethod.Post, path, token) {})
+
+    /** From the storage for files, which has its own addresses and needs no token. */
+    suspend fun download(address: String): ApiResult<ByteArray> = transfer {
+        http.get(address) { timeout { requestTimeoutMillis = FILE_TIMEOUT_MILLIS } }
+    }.let { read(it) }
+
+    suspend fun upload(
+        address: String,
+        headers: Map<String, String>,
+        bytes: ByteArray,
+        mimeType: String,
+    ): ApiResult<Unit> = transfer {
+        http.put(address) {
+            timeout { requestTimeoutMillis = FILE_TIMEOUT_MILLIS }
+            // Ktor sends these two itself.
+            headers.filterKeys { it.lowercase() !in setOf("content-type", "content-length") }
+                .forEach { (name, value) -> header(name, value) }
+            setBody(ByteArrayContent(bytes, ContentType.parse(mimeType)))
+        }
+    }.let { read(it) }
+
+    private suspend fun transfer(
+        request: suspend () -> HttpResponse,
+    ): ApiResult<HttpResponse> = try {
+        val response = request()
+        // The storage explains problems in other ways than the server.
+        if (response.status.isSuccess()) ApiResult.Success(response) else ApiResult.Failure(ApiError.Server)
+    } catch (_: IOException) {
+        ApiResult.Failure(ApiError.Offline)
+    }
 
     @PublishedApi
     internal suspend fun send(
@@ -139,6 +174,11 @@ class ApiClient(
             connectTimeoutMillis = 15_000
             requestTimeoutMillis = 30_000
         }
+    }
+
+    private companion object {
+        /** Recordings can take long with a slow connection. */
+        const val FILE_TIMEOUT_MILLIS = 15 * 60_000L
     }
 
     /** Login errors name their code differently from all others. */

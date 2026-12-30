@@ -1,6 +1,8 @@
 package com.simbiri.artnovax.editor
 
 import com.simbiri.artnovax.account.AccountRepository
+import com.simbiri.artnovax.media.MediaFile
+import com.simbiri.artnovax.media.MediaRepository
 import com.simbiri.artnovax.network.ApiClient
 import com.simbiri.artnovax.network.ApiResult
 import kotlinx.serialization.Serializable
@@ -12,6 +14,7 @@ import kotlinx.serialization.Serializable
 class EditorRepository(
     private val client: ApiClient,
     private val accounts: AccountRepository,
+    private val media: MediaRepository,
 ) {
     /** The own ones, and for reviewers those of everyone. */
     suspend fun loadSessions(): ApiResult<List<ManagedSession>> {
@@ -62,6 +65,11 @@ class EditorRepository(
         sessionId: String,
         stepId: String,
     ): ApiResult<Unit> = accounts.authorized { client.delete("$PATH/$sessionId/modules/$stepId", it) }
+
+    suspend fun removeMedia(
+        sessionId: String,
+        file: MediaFile,
+    ): ApiResult<Unit> = media.remove(sessionId, file)
 
     suspend fun reorder(
         sessionId: String,

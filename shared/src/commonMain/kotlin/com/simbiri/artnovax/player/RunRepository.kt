@@ -74,6 +74,12 @@ class RunRepository(
         return runs.value.unfinished(userId, sessionId)
     }
 
+    /** The hashes of all pictures and recordings that unfinished runs need, whoever they belong to. */
+    suspend fun usedMedia(): Set<String> = writing.withLock {
+        files?.readAllRuns().orEmpty().filter { it.isUnfinished }
+            .flatMapTo(mutableSetOf()) { run -> run.session.media.map { it.sha256 } }
+    }
+
     /** Null when nobody is signed in. Kept only once it is saved. */
     fun newRun(
         session: SessionDetails,

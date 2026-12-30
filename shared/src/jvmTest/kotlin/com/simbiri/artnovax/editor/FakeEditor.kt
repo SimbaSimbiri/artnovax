@@ -1,17 +1,21 @@
 package com.simbiri.artnovax.editor
 
+import com.simbiri.artnovax.media.FakeStorage
 import io.ktor.http.HttpMethod
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /** The part of the server where sessions are written. */
-internal class FakeEditor {
+internal class FakeEditor(
+    private val storage: FakeStorage = FakeStorage(),
+) {
     class Answer(val status: Int, val text: String = "")
 
     val sessions = mutableListOf<ManagedSession>()
@@ -60,6 +64,23 @@ internal class FakeEditor {
                 sessions += copy
                 created(copy.id)
             }
+            "asset-uploads" -> if (parts.size == 2) Answer(201, storage.uploadLink()) else {
+                val file = storage.confirm(body) ?: return Answer(409, "CONFLICT")
+                val stepId = (Json.parseToJsonElement(body).jsonObject["therapyModuleId"] as? JsonPrimitive)?.contentOrNull
+                change(
+                    if (stepId == null) session.copy(coverAsset = file) else session.copy(
+                        modules = session.modules.map { step ->
+                            if (step.id == stepId) step.copy(assets = step.assets.filter { it.role != file.role } + file) else step
+                        }
+                    )
+                )
+            }
+            "assets" -> if (method == HttpMethod.Get) Answer(200, storage.downloadLink(parts[2])) else change(
+                session.copy(
+                    coverAsset = session.coverAsset?.takeIf { it.id != parts[2] },
+                    modules = session.modules.map { step -> step.copy(assets = step.assets.filter { it.id != parts[2] }) },
+                )
+            )
             "lifecycle" -> change(
                 session.copy(
                     status = when (parts[2]) {
