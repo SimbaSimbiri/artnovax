@@ -15,7 +15,10 @@ object AccountRules {
     const val MIN_PASSWORD_LENGTH = 15
     const val MAX_PASSWORD_LENGTH = 128
     const val CODE_LENGTH = 8
-    const val MIN_AGE = 18
+
+    /** When joining. Users who turn older keep their account. */
+    val AGE_TO_JOIN = 18..30
+
     val ACCOUNT_NAME_LENGTH = 3..50
 
     private val EMAIL = Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
@@ -42,10 +45,11 @@ object AccountRules {
         return date?.takeIf { it <= today && it.year >= 1900 }
     }
 
-    fun isOldEnough(
+    fun hasAgeToJoin(
         birthDate: LocalDate,
         today: LocalDate = today(),
-    ): Boolean = birthDate <= today.minus(MIN_AGE, DateTimeUnit.YEAR)
+    ): Boolean = birthDate <= today.minus(AGE_TO_JOIN.first, DateTimeUnit.YEAR) &&
+        birthDate > today.minus(AGE_TO_JOIN.last + 1, DateTimeUnit.YEAR)
 
     private fun today(): LocalDate = Clock.System.todayIn(TimeZoneContext.System.currentTimeZone())
 

@@ -155,7 +155,12 @@ fun SignUpScreen(
             label = Res.string.birth_date,
             hint = stringResource(Res.string.birth_date_hint),
             mistake = mistake(Res.string.mistake_birth_date, shows && !model.isBirthDateValid)
-                ?: mistake(Res.string.mistake_too_young, shows && model.isTooYoung, AccountRules.MIN_AGE),
+                ?: mistake(
+                    Res.string.mistake_age,
+                    shows && model.hasOtherAge,
+                    AccountRules.AGE_TO_JOIN.first,
+                    AccountRules.AGE_TO_JOIN.last,
+                ),
             keyboardType = KeyboardType.Number,
             outputTransformation = DateSlashes,
             onDone = { model.signUp() },

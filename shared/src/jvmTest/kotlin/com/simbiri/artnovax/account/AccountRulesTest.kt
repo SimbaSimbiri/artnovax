@@ -36,10 +36,20 @@ class AccountRulesTest {
     fun `users may join from their 18th birthday`() {
         val today = LocalDate(2026, 12, 30)
 
-        assertTrue(AccountRules.isOldEnough(LocalDate(2008, 12, 30), today))
-        assertFalse(AccountRules.isOldEnough(LocalDate(2008, 12, 31), today))
-        assertFalse(AccountRules.isOldEnough(LocalDate(2008, 2, 29), LocalDate(2026, 2, 28)))
-        assertTrue(AccountRules.isOldEnough(LocalDate(2008, 2, 29), LocalDate(2026, 3, 1)))
+        assertTrue(AccountRules.hasAgeToJoin(LocalDate(2008, 12, 30), today))
+        assertFalse(AccountRules.hasAgeToJoin(LocalDate(2008, 12, 31), today))
+        assertFalse(AccountRules.hasAgeToJoin(LocalDate(2008, 2, 29), LocalDate(2026, 2, 28)))
+        assertTrue(AccountRules.hasAgeToJoin(LocalDate(2008, 2, 29), LocalDate(2026, 3, 1)))
+    }
+
+    @Test
+    fun `users may join until the day before their 31st birthday`() {
+        val today = LocalDate(2026, 12, 30)
+
+        assertTrue(AccountRules.hasAgeToJoin(LocalDate(1995, 12, 31), today))
+        assertFalse(AccountRules.hasAgeToJoin(LocalDate(1995, 12, 30), today))
+        assertTrue(AccountRules.hasAgeToJoin(LocalDate(1996, 2, 29), LocalDate(2027, 2, 28)))
+        assertFalse(AccountRules.hasAgeToJoin(LocalDate(1996, 2, 29), LocalDate(2027, 3, 1)))
     }
 
     @Test

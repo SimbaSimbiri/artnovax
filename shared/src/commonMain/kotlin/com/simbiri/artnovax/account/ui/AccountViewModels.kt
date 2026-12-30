@@ -55,10 +55,10 @@ class SignUpViewModel(
     val isPasswordValid get() = AccountRules.isPassword(password.string)
     val isAccountNameValid get() = AccountRules.isAccountName(accountName.string)
     val isBirthDateValid get() = AccountRules.birthDateOf(birthDate.string) != null
-    val isTooYoung get() = AccountRules.birthDateOf(birthDate.string)?.let { !AccountRules.isOldEnough(it) } == true
+    val hasOtherAge get() = AccountRules.birthDateOf(birthDate.string)?.let { !AccountRules.hasAgeToJoin(it) } == true
 
     private val isValid
-        get() = isEmailValid && isPasswordValid && isAccountNameValid && isBirthDateValid && !isTooYoung &&
+        get() = isEmailValid && isPasswordValid && isAccountNameValid && isBirthDateValid && !hasOtherAge &&
             firstName.text.isNotBlank() && lastName.text.isNotBlank()
 
     fun signUp() = send(isValid) {
