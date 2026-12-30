@@ -454,4 +454,12 @@
     <string name="report_resolve_text">Do this once the session is corrected or taken offline. You cannot open the report again.</string>
     <string name="report_dismiss_text">The session stays as it is. You cannot open the report again.</string>
     <string name="report_close">Close report</string>
+
+    <string name="focus">Would you like fewer distractions?</string>
+    <string name="focus_full_screen">Full screen</string>
+    <string name="focus_silence">Silence notifications</string>
+    <string name="focus_silence_text">Only during the session. Calls and alarms still come through.</string>
+    <string name="focus_allow">Allow Do Not Disturb?</string>
+    <string name="focus_allow_text">The settings of your device open next. Choose ArtNovaX in the list, allow access, and come back. We only use it during your sessions.</string>
+    <string name="focus_open_settings">Open settings</string>
 </resources>
