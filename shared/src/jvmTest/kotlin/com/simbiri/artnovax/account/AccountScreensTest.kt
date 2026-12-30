@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performTextReplacement
 import com.simbiri.artnovax.App
 import com.simbiri.artnovax.runUiTest
 import kotlinx.coroutines.runBlocking
+import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -45,6 +46,19 @@ class AccountScreensTest {
         onNode(hasText("Me") and hasClickAction()).performClick()
         waitForText("@quietpainter")
         assertEquals(1, server.requests.count { it == "/auth/register" })
+    }
+
+    @Test
+    fun `nobody under 18 can sign up`() = runApp {
+        press("Create account")
+        fillSignUp()
+        clear("Birth date")
+        val lastYear = LocalDate.now().year - 1
+        type("Birth date", "01/01/$lastYear")
+        press("Create account")
+
+        waitForText("You need to be at least 18 years old to use ArtNovaX.")
+        assertTrue(server.requests.isEmpty())
     }
 
     @Test

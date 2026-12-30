@@ -154,7 +154,8 @@ fun SignUpScreen(
             inputTransformation = EightDigits,
             label = Res.string.birth_date,
             hint = stringResource(Res.string.birth_date_hint),
-            mistake = mistake(Res.string.mistake_birth_date, shows && !model.isBirthDateValid),
+            mistake = mistake(Res.string.mistake_birth_date, shows && !model.isBirthDateValid)
+                ?: mistake(Res.string.mistake_too_young, shows && model.isTooYoung, AccountRules.MIN_AGE),
             keyboardType = KeyboardType.Number,
             outputTransformation = DateSlashes,
             onDone = { model.signUp() },

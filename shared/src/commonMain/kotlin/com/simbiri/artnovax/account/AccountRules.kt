@@ -1,7 +1,9 @@
 package com.simbiri.artnovax.account
 
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.minus
 import kotlinx.datetime.todayIn
 import kotlin.time.Clock
 
@@ -13,6 +15,7 @@ object AccountRules {
     const val MIN_PASSWORD_LENGTH = 15
     const val MAX_PASSWORD_LENGTH = 128
     const val CODE_LENGTH = 8
+    const val MIN_AGE = 18
     val ACCOUNT_NAME_LENGTH = 3..50
 
     private val EMAIL = Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
@@ -32,12 +35,19 @@ object AccountRules {
     /** Reads digits in the order day, month, year, or returns null. */
     fun birthDateOf(
         digits: String,
-        today: LocalDate = Clock.System.todayIn(TimeZoneContext.System.currentTimeZone()),
+        today: LocalDate = today(),
     ): LocalDate? {
         if (digits.length != 8) return null
         val date = LocalDate.parseOrNull("${digits.substring(4)}-${digits.substring(2, 4)}-${digits.take(2)}")
         return date?.takeIf { it <= today && it.year >= 1900 }
     }
+
+    fun isOldEnough(
+        birthDate: LocalDate,
+        today: LocalDate = today(),
+    ): Boolean = birthDate <= today.minus(MIN_AGE, DateTimeUnit.YEAR)
+
+    private fun today(): LocalDate = Clock.System.todayIn(TimeZoneContext.System.currentTimeZone())
 
     private fun LocalDate.Companion.parseOrNull(text: String): LocalDate? = try {
         parse(text)
