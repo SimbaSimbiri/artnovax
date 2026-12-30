@@ -16,7 +16,7 @@ object AccountRules {
     const val MAX_PASSWORD_LENGTH = 128
     const val CODE_LENGTH = 8
 
-    /** When joining. Users who turn older keep their account. */
+    /** When joining. Users who turn older keep their account, and staff may be older. */
     val AGE_TO_JOIN = 18..30
 
     val ACCOUNT_NAME_LENGTH = 3..50
@@ -48,8 +48,9 @@ object AccountRules {
     fun hasAgeToJoin(
         birthDate: LocalDate,
         today: LocalDate = today(),
-    ): Boolean = birthDate <= today.minus(AGE_TO_JOIN.first, DateTimeUnit.YEAR) &&
-        birthDate > today.minus(AGE_TO_JOIN.last + 1, DateTimeUnit.YEAR)
+        isStaff: Boolean = false,
+    ): Boolean = birthDate <= today.minus(AGE_TO_JOIN.first, DateTimeUnit.YEAR) && (isStaff ||
+        birthDate > today.minus(AGE_TO_JOIN.last + 1, DateTimeUnit.YEAR))
 
     private fun today(): LocalDate = Clock.System.todayIn(TimeZoneContext.System.currentTimeZone())
 

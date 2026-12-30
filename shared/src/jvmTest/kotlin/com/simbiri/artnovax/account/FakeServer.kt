@@ -26,6 +26,9 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 /** Behaves like the ArtNovaX server for one user. */
@@ -47,6 +50,10 @@ internal class FakeServer {
     var helpLines = "[]"
     var userType = "ENTHUSIAST"
     val editor = FakeEditor()
+
+    /** Email addresses with the number of their role. */
+    val invitations: MutableMap<String, Int> = ConcurrentHashMap()
+    var registration = ""
     var reasons = """[{"code":"SUPPORTS_GOAL","goal":"GROUNDING"},{"code":"A_NEW_REASON","goal":null}]"""
 
     /** Every version of a run that arrived, with its ID. */
@@ -67,9 +74,12 @@ internal class FakeServer {
 
         when (path) {
             "/auth/register" ->
-                if (emailTaken) {
+                if ("\"invitationCode\"" in body && "12345678" !in body) {
+                    error(400, "VALIDATION_ERROR", "The invitation code is wrong, or has expired.")
+                } else if (emailTaken) {
                     error(409, "DUPLICATE_RESOURCE", "Registration failed. An account already uses this email address.")
                 } else {
+                    registration = body
                     json("""{"userId":"user-1"}""", HttpStatusCode.Created)
                 }
             "/auth/login" ->
@@ -164,6 +174,20 @@ internal class FakeServer {
                     )
                 }
             }
+            "/management/invitations" -> ifSignedIn(request) {
+                if (request.method == HttpMethod.Get) {
+                    return@ifSignedIn json(invitations.keys.joinToString(",", "[", "]", transform = ::invitation))
+                }
+                val new = Json.parseToJsonElement(body).jsonObject
+                val address = new.getValue("emailAddress").jsonPrimitive.content
+                if (address == "ada@example.org") return@ifSignedIn error(409, "CONFLICT", "Has an account.")
+                invitations[address] = new.getValue("userType").jsonPrimitive.int
+                json(invitation(address), HttpStatusCode.Created)
+            }
+            in invitations.keys.map { "/management/invitations/$it" } -> ifSignedIn(request) {
+                invitations -= path.substringAfterLast("/")
+                respond("", HttpStatusCode.NoContent)
+            }
             "/auth/password-reset" -> respond("", HttpStatusCode.Accepted)
             else -> if (path.startsWith("/management/therapy-sessions")) {
                 ifSignedIn(request) {
@@ -178,6 +202,12 @@ internal class FakeServer {
                 respond("", HttpStatusCode.NoContent)
             }
         }
+    }
+
+    private fun invitation(address: String): String {
+        val role = listOf("POST_MODERATOR", "EVENTS_MODERATOR", "PSYCHOLOGIST", "ADMIN_EXEC", "DEV")[invitations.getValue(address) - 1]
+        val expiresAt = Clock.System.now() + 7.days - 1.minutes
+        return """{"id":"$address","emailAddress":"$address","userType":"$role","createdAt":"x","expiresAt":"$expiresAt"}"""
     }
 
     private fun runPaths(path: String) = if (path.startsWith("/me/therapy-runs/")) listOf(path) else emptyList()

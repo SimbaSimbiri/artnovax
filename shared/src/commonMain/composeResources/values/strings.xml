@@ -33,6 +33,9 @@
     <string name="confirm_email_text">We sent a code to %1$s. It works for 15 minutes. You need a confirmed address to take part in communities.</string>
     <string name="email_not_confirmed">Your email is not confirmed yet.</string>
     <string name="code">8-digit code</string>
+    <string name="has_invitation">I have an invitation code</string>
+    <string name="has_no_invitation">I have no invitation code</string>
+    <string name="invitation_text">Use the email address that received the invitation.</string>
     <string name="code_sent">A new code is on its way. Older codes no longer work.</string>
     <string name="send_code">Send code</string>
     <string name="send_code_again">Send a new code</string>
@@ -47,6 +50,7 @@
     <string name="mistake_account_name">Please use 3 to 50 characters.</string>
     <string name="mistake_birth_date">Please enter a real date, such as 31/12/2001.</string>
     <string name="mistake_age">ArtNovaX is for people aged %1$d to %2$d.</string>
+    <string name="mistake_too_young">You need to be at least %1$d years old to join the team.</string>
     <string name="mistake_code">Please enter all 8 digits.</string>
 
     <string name="error_offline">We could not reach ArtNovaX. Check your internet connection and try again.</string>
@@ -57,6 +61,7 @@
     <string name="error_name_taken">This account name is taken. Please choose another one.</string>
     <string name="error_email_taken">This email already has an account. Log in or reset your password.</string>
     <string name="error_code">The code is wrong or has expired.</string>
+    <string name="error_invitation">This invitation does not work. Check the code and the email address, or ask for a new invitation.</string>
     <string name="error_code_requests">You asked for several codes. Use the last one, or try again later.</string>
 
     <string name="sessions_none">There are no sessions yet. Please look again soon.</string>
@@ -379,4 +384,25 @@
         <item>Sat</item>
         <item>Sun</item>
     </string-array>
+
+    <string name="team">Invite staff</string>
+    <string name="team_text">People aged 18 to 30 join by themselves. Staff of any age from 18 need an invitation, which also gives them their role. We send them a code by email.</string>
+    <string name="team_invite">Send invitation</string>
+    <string name="team_invited">The invitation to %1$s is on its way.</string>
+    <string name="team_has_account">This email already has an account, so it cannot be invited.</string>
+    <string name="team_administrator_note">This person will be able to invite others and change what they may do.</string>
+    <string name="team_open_invitations">Open invitations</string>
+    <string name="team_none">Nobody is invited at the moment.</string>
+    <plurals name="team_days_left">
+        <item quantity="one">works for %1$d more day</item>
+        <item quantity="other">works for %1$d more days</item>
+    </plurals>
+    <string name="team_withdraw">Withdraw</string>
+    <string name="team_withdraw_question">Withdraw this invitation?</string>
+    <string name="team_withdraw_text">The code stops working. You can invite this person again.</string>
+    <string name="role_psychologist">Psychologist</string>
+    <string name="role_post_moderator">Post moderator</string>
+    <string name="role_events_moderator">Events moderator</string>
+    <string name="role_administrator">Administrator</string>
+    <string name="role_developer">Developer</string>
 </resources>

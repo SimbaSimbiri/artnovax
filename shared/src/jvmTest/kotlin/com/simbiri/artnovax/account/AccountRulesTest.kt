@@ -48,6 +48,8 @@ class AccountRulesTest {
 
         assertTrue(AccountRules.hasAgeToJoin(LocalDate(1995, 12, 31), today))
         assertFalse(AccountRules.hasAgeToJoin(LocalDate(1995, 12, 30), today))
+        assertTrue(AccountRules.hasAgeToJoin(LocalDate(1960, 1, 1), today, isStaff = true))
+        assertFalse(AccountRules.hasAgeToJoin(LocalDate(2008, 12, 31), today, isStaff = true))
         assertTrue(AccountRules.hasAgeToJoin(LocalDate(1996, 2, 29), LocalDate(2027, 2, 28)))
         assertFalse(AccountRules.hasAgeToJoin(LocalDate(1996, 2, 29), LocalDate(2027, 3, 1)))
     }

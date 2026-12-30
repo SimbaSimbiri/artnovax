@@ -63,6 +63,10 @@ sealed interface Route {
     @Serializable
     data class EditorStep(val sessionId: String, val stepId: String? = null) : Route
 
+    /** Inviting staff. */
+    @Serializable
+    data object Team : Route
+
     @Serializable
     data object Privacy : Route
 

@@ -52,6 +52,9 @@ import com.simbiri.artnovax.privacy.PrivacyViewModel
 import com.simbiri.artnovax.reminders.ReminderScreen
 import com.simbiri.artnovax.reminders.ReminderSettings
 import com.simbiri.artnovax.reminders.ReminderViewModel
+import com.simbiri.artnovax.team.canInvite
+import com.simbiri.artnovax.team.ui.TeamScreen
+import com.simbiri.artnovax.team.ui.TeamViewModel
 import com.simbiri.artnovax.theme.ArtNovaXTheme
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -100,6 +103,11 @@ fun App(
                             onOpenHelp = openHelp,
                             onOpenEditor = if (EditorRights(it.account).canCreate) {
                                 { navController.navigate(Route.Editor) }
+                            } else {
+                                null
+                            },
+                            onOpenTeam = if (it.account.canInvite) {
+                                { navController.navigate(Route.Team) }
                             } else {
                                 null
                             },
@@ -186,6 +194,12 @@ private fun NavGraphBuilder.settingsScreens(
         PrivacyScreen(
             model = viewModel { PrivacyViewModel(services.privacy) },
             onDeleteAccount = { navController.navigate(Route.DeleteAccount) },
+            onBack = { navController.popBackStack() },
+        )
+    }
+    composable<Route.Team> {
+        TeamScreen(
+            model = viewModel { TeamViewModel(services.team) },
             onBack = { navController.popBackStack() },
         )
     }

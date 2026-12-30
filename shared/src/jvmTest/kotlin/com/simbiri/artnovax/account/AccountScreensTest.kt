@@ -18,6 +18,7 @@ import kotlinx.coroutines.runBlocking
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -60,6 +61,40 @@ class AccountScreensTest {
             waitForText("ArtNovaX is for people aged 18 to 30.")
         }
         assertTrue(server.requests.isEmpty())
+    }
+
+    @Test
+    fun `invited staff may be older than 30`() = runApp {
+        press("Create account")
+        fillSignUp()
+        clear("Birth date")
+        type("Birth date", "01/01/${LocalDate.now().year - 50}")
+        press("I have an invitation code")
+        press("Create account")
+        waitForText("Please enter all 8 digits.")
+        assertTrue(server.requests.isEmpty())
+
+        type("8-digit code", "11111111")
+        press("Create account")
+        waitForText("This invitation does not work. Check the code and the email address, or ask for a new invitation.")
+
+        clear("8-digit code")
+        type("8-digit code", "12345678")
+        press("Create account")
+        waitForText("Sessions")
+        assertTrue("\"invitationCode\":\"12345678\"" in server.registration)
+    }
+
+    @Test
+    fun `without an invitation none is sent`() = runApp {
+        press("Create account")
+        fillSignUp()
+        press("I have an invitation code")
+        type("8-digit code", "12345678")
+        press("I have no invitation code")
+        press("Create account")
+        waitForText("Sessions")
+        assertFalse("invitationCode" in server.registration)
     }
 
     @Test

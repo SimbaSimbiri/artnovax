@@ -120,6 +120,16 @@ fun SignUpScreen(
     val shows = model.showsMistakes
 
     FormScreen(stringResource(Res.string.sign_up), onBack) {
+        TextButton(onClick = { model.hasInvitation = !model.hasInvitation }) {
+            Text(stringResource(if (model.hasInvitation) Res.string.has_no_invitation else Res.string.has_invitation))
+        }
+        if (model.hasInvitation) {
+            CodeField(
+                state = model.invitationCode,
+                mistake = mistake(Res.string.mistake_code, shows && !model.isInvitationValid),
+            )
+            FormText(stringResource(Res.string.invitation_text))
+        }
         EmailField(
             state = model.emailAddress,
             mistake = mistake(Res.string.mistake_email, shows && !model.isEmailValid),
@@ -156,7 +166,7 @@ fun SignUpScreen(
             hint = stringResource(Res.string.birth_date_hint),
             mistake = mistake(Res.string.mistake_birth_date, shows && !model.isBirthDateValid)
                 ?: mistake(
-                    Res.string.mistake_age,
+                    if (model.hasInvitation) Res.string.mistake_too_young else Res.string.mistake_age,
                     shows && model.hasOtherAge,
                     AccountRules.AGE_TO_JOIN.first,
                     AccountRules.AGE_TO_JOIN.last,
@@ -256,6 +266,8 @@ fun ProfileScreen(
     onOpenHelp: () -> Unit,
     /** Null for everyone who only uses sessions. */
     onOpenEditor: (() -> Unit)?,
+    /** Null for everyone who may not invite others. */
+    onOpenTeam: (() -> Unit)?,
     onConfirmEmail: () -> Unit,
     onOpenReminders: () -> Unit,
     onOpenPrivacy: () -> Unit,
@@ -271,6 +283,9 @@ fun ProfileScreen(
         OutlinedButton(onClick = onOpenHelp) { Text(stringResource(Res.string.help)) }
         if (onOpenEditor != null) {
             OutlinedButton(onClick = onOpenEditor) { Text(stringResource(Res.string.editor)) }
+        }
+        if (onOpenTeam != null) {
+            OutlinedButton(onClick = onOpenTeam) { Text(stringResource(Res.string.team)) }
         }
         OutlinedButton(onClick = onOpenReminders) { Text(stringResource(Res.string.reminders)) }
         OutlinedButton(onClick = onOpenPrivacy) { Text(stringResource(Res.string.privacy)) }
