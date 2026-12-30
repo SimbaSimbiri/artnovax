@@ -272,6 +272,7 @@
     <string name="error_password">The password is not correct. After several wrong tries, wait a few minutes.</string>
 
     <string name="help">Get help now</string>
+    <string name="not_medical">ArtNovaX is not medical or psychological treatment. Please talk to a doctor or another health professional for advice, a diagnosis, or treatment.</string>
     <string name="help_text">You do not have to go through this alone. These people are there to listen, and you can call even if you are not sure that it is serious enough.</string>
     <string name="help_call">Call %1$s</string>
     <string name="help_write">Write to %1$s</string>

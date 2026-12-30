@@ -188,6 +188,7 @@ fun SignUpScreen(
             Checkbox(checked = model.emailOptIn, onCheckedChange = null)
             Text(stringResource(Res.string.email_opt_in), style = MaterialTheme.typography.bodyMedium)
         }
+        FormText(stringResource(Res.string.not_medical))
         PolicyLink()
         FormMessage(model.error)
         SubmitButton(Res.string.sign_up, model.isBusy, onClick = { model.signUp() })

@@ -1,5 +1,8 @@
 # These versions need Android Studio Rabbit 2 (2026.2.2) or later.
 [versions]
+# Google Play only accepts a higher code than the last one that was uploaded.
+app-versionName = "1.0.0"
+app-versionCode = "1"
 agp = "9.5.3"
 kotlin = "2.4.21"
 android-compileSdk = "37"

@@ -42,6 +42,7 @@ class HelpTest {
             press("Get help now")
             waitForText("Befrienders Kenya")
             waitForText("Monday to Friday, 9:00 to 17:00")
+            waitForText("ArtNovaX is not medical or psychological treatment. Please talk to a doctor or another health professional for advice, a diagnosis, or treatment.")
             press("Call 999")
             press("Call +254 722 178 177")
             assertEquals(listOf("tel:999", "tel:+254722178177"), opened)
