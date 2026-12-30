@@ -74,6 +74,14 @@ internal class AccountApi(
         token: String,
     ): ApiResult<Unit> = client.post("/me/deletion", DeletionDto(password), token)
 
+    suspend fun changePassword(
+        currentPassword: String,
+        newPassword: String,
+        token: String,
+    ): ApiResult<Unit> = client.put("/me/password", PasswordChangeDto(currentPassword, newPassword), token)
+
+    suspend fun logOutEverywhere(token: String): ApiResult<Unit> = client.delete("/me/sessions", token)
+
     suspend fun sendPasswordCode(emailAddress: String): ApiResult<Unit> =
         client.post("/auth/password-reset", EmailDto(emailAddress))
 
@@ -91,6 +99,9 @@ internal class AccountApi(
 
     @Serializable
     private class DeletionDto(val currentPassword: String)
+
+    @Serializable
+    private class PasswordChangeDto(val currentPassword: String, val newPassword: String)
 
     @Serializable
     private class CodeDto(val code: String)

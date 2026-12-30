@@ -25,6 +25,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.simbiri.artnovax.account.AccountState
 import com.simbiri.artnovax.account.ui.ProfileScreen
+import com.simbiri.artnovax.account.ui.SecurityScreen
+import com.simbiri.artnovax.account.ui.SecurityViewModel
 import com.simbiri.artnovax.account.ui.accountScreens
 import com.simbiri.artnovax.account.ui.follow
 import com.simbiri.artnovax.catalog.ui.SessionDetailsScreen
@@ -52,6 +54,10 @@ import com.simbiri.artnovax.privacy.PrivacyViewModel
 import com.simbiri.artnovax.reminders.ReminderScreen
 import com.simbiri.artnovax.reminders.ReminderSettings
 import com.simbiri.artnovax.reminders.ReminderViewModel
+import com.simbiri.artnovax.reports.ReportInboxScreen
+import com.simbiri.artnovax.reports.ReportInboxViewModel
+import com.simbiri.artnovax.reports.SendReportScreen
+import com.simbiri.artnovax.reports.SendReportViewModel
 import com.simbiri.artnovax.team.canInvite
 import com.simbiri.artnovax.team.ui.TeamScreen
 import com.simbiri.artnovax.team.ui.TeamViewModel
@@ -113,12 +119,21 @@ fun App(
                             },
                             onConfirmEmail = { navController.navigate(Route.ConfirmEmail) },
                             onOpenReminders = { navController.navigate(Route.Reminders) },
+                            onOpenSecurity = { navController.navigate(Route.Security) },
                             onOpenPrivacy = { navController.navigate(Route.Privacy) },
                             onLogOut = { scope.launch { services.accounts.logOut() } },
                         )
                     }
                 }
                 sessionScreens(navController, services, openHelp)
+                composable<Route.Reports> {
+                    val account = (state as? AccountState.SignedIn)?.account ?: return@composable
+                    ReportInboxScreen(
+                        model = viewModel { ReportInboxViewModel(services.reports, EditorRights(account).canReview) },
+                        onOpenSession = { navController.navigate(Route.EditorSession(it)) },
+                        onBack = { navController.popBackStack() },
+                    )
+                }
                 editorScreens(navController, services.editor) { (state as? AccountState.SignedIn)?.account }
                 settingsScreens(navController, services)
             }
@@ -166,6 +181,15 @@ private fun NavGraphBuilder.sessionScreens(
         SessionDetailsScreen(
             model = viewModel { SessionDetailsViewModel(services.catalog, services.runs, id) },
             onStart = { navController.navigate(Route.Player(id)) },
+            onReport = { navController.navigate(Route.SendReport(id)) },
+            onBack = { navController.popBackStack() },
+        )
+    }
+    composable<Route.SendReport> { entry ->
+        val id = entry.toRoute<Route.SendReport>().sessionId
+        SendReportScreen(
+            model = viewModel { SendReportViewModel(services.reports, id) },
+            onOpenHelp = onOpenHelp,
             onBack = { navController.popBackStack() },
         )
     }
@@ -194,6 +218,12 @@ private fun NavGraphBuilder.settingsScreens(
         PrivacyScreen(
             model = viewModel { PrivacyViewModel(services.privacy) },
             onDeleteAccount = { navController.navigate(Route.DeleteAccount) },
+            onBack = { navController.popBackStack() },
+        )
+    }
+    composable<Route.Security> {
+        SecurityScreen(
+            model = viewModel { SecurityViewModel(services.accounts) },
             onBack = { navController.popBackStack() },
         )
     }

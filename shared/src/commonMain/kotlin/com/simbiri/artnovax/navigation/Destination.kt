@@ -68,6 +68,16 @@ sealed interface Route {
     data object Team : Route
 
     @Serializable
+    data class SendReport(val sessionId: String) : Route
+
+    /** What users reported, for authors and reviewers. */
+    @Serializable
+    data object Reports : Route
+
+    @Serializable
+    data object Security : Route
+
+    @Serializable
     data object Privacy : Route
 
     @Serializable

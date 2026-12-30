@@ -30,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -132,6 +133,7 @@ internal fun SessionCard(
 fun SessionDetailsScreen(
     model: SessionDetailsViewModel,
     onStart: () -> Unit,
+    onReport: () -> Unit,
     onBack: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -143,7 +145,7 @@ fun SessionDetailsScreen(
         if (session == null || model.loading == Loading.GONE) {
             NothingToShow(model.loading, onRetry = model::load)
         } else {
-            Box(Modifier.weight(1f)) { Details(session, model.loading, onRetry = model::load) }
+            Box(Modifier.weight(1f)) { Details(session, model.loading, onRetry = model::load, onReport) }
             StartButtons(
                 isUnfinished = model.unfinished != null,
                 onStart = onStart,
@@ -177,6 +179,7 @@ private fun Details(
     session: SessionDetails,
     loading: Loading,
     onRetry: () -> Unit,
+    onReport: () -> Unit,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -206,6 +209,7 @@ private fun Details(
         itemsIndexed(session.steps, key = { _, step -> step.id }) { index, step ->
             Readable { Step(number = index + 1, step) }
         }
+        item { Readable { TextButton(onClick = onReport) { Text(stringResource(Res.string.report)) } } }
     }
 }
 

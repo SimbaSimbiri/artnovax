@@ -55,6 +55,7 @@ fun EditorListScreen(
     model: EditorListViewModel,
     onOpen: (ManagedSession) -> Unit,
     onCreate: () -> Unit,
+    onOpenReports: () -> Unit,
     onBack: () -> Unit,
 ) {
     // Also when coming back from a session, which has probably changed.
@@ -63,6 +64,7 @@ fun EditorListScreen(
     FormScreen(stringResource(Res.string.editor), onBack) {
         FormText(stringResource(Res.string.editor_text))
         if (model.rights.canCreate) Button(onClick = onCreate) { Text(stringResource(Res.string.editor_new)) }
+        OutlinedButton(onClick = onOpenReports) { Text(stringResource(Res.string.reports)) }
         if (model.stages.size > 1) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 model.stages.forEach { stage ->

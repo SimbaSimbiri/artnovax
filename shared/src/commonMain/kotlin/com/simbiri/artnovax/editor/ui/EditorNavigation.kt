@@ -22,6 +22,7 @@ fun NavGraphBuilder.editorScreens(
             model = viewModel { EditorListViewModel(repository, rights) },
             onOpen = { navController.navigate(Route.EditorSession(it.id)) },
             onCreate = { navController.navigate(Route.EditorInfo()) },
+            onOpenReports = { navController.navigate(Route.Reports) },
             onBack = { navController.popBackStack() },
         )
     }
