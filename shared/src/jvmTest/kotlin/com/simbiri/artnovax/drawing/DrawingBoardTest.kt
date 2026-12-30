@@ -15,6 +15,8 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTouchInput
@@ -27,7 +29,9 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class DrawingBoardTest {
-    private val state = DrawingState()
+
+    /** Created later, because Compose has to prepare its graphics first. */
+    private val state by lazy { DrawingState() }
 
     @Test
     fun `finger and mouse draw and can be undone`() = runUiTest(Size(700f, 700f)) {
@@ -43,6 +47,26 @@ class DrawingBoardTest {
         assertEquals(2, state.strokes.size)
         onNodeWithText("Undo").assertIsEnabled().performClick()
         assertEquals(1, state.strokes.size)
+    }
+
+    @Test
+    fun `opacity and layers are chosen in menus`() = runUiTest(Size(1_000f, 700f)) {
+        setContent { DrawingBoard(state, Modifier.fillMaxSize()) }
+        onNodeWithText("Opacity: 100%").performScrollTo().performClick()
+        onNodeWithText("50%").performClick()
+        onNodeWithText("Opacity: 50%").assertExists()
+        assertEquals(0.5f, state.opacity)
+
+        onNodeWithText("Layer 1").performScrollTo().performClick()
+        onNodeWithText("Layer 2").performClick()
+        assertEquals(1, state.layer)
+
+        onNodeWithText("Layer 2").performClick()
+        // From the highest to the lowest.
+        onAllNodesWithText("Hide")[2].performClick()
+        assertEquals(setOf(0), state.hiddenLayers)
+        onNodeWithText("Show").performClick()
+        assertEquals(emptySet(), state.hiddenLayers)
     }
 
     @Test

@@ -25,6 +25,7 @@ internal class StrokeRenderer {
         strokeJoin = StrokeJoin.Round
         isAntiAlias = true
     }
+    private val blendPaint = Paint()
 
     /**
      * Draws the segments after [fromPoint] and the end up to the last point.
@@ -41,10 +42,18 @@ internal class StrokeRenderer {
 
         prepare(stroke)
         if (stroke.tool == DrawingTool.PENCIL && points.size > 1) {
+            // Its segments overlap, which would show as dark spots. So a
+            // see-through pencil is drawn opaque first and blended as a whole.
+            val isBlended = stroke.opacity < 1f
+            if (isBlended) {
+                blendPaint.alpha = stroke.opacity
+                canvas.saveLayer(visible ?: areaOf(stroke), blendPaint)
+            }
             drawSegments(canvas, stroke, fromPoint, points.lastIndex, visible)
             val last = points.last()
             paint.strokeWidth = widthAt(stroke, points.lastIndex)
             canvas.drawLine(middleBefore(points, points.lastIndex), Offset(last.x, last.y), paint)
+            if (isBlended) canvas.restore()
         } else {
             drawWhole(canvas, points)
         }
@@ -100,8 +109,22 @@ internal class StrokeRenderer {
     ) {
         paint.blendMode = if (stroke.tool == DrawingTool.ERASER) BlendMode.Clear else BlendMode.SrcOver
         paint.color = stroke.color
-        paint.alpha = if (stroke.tool == DrawingTool.MARKER) MARKER_ALPHA else 1f
+        paint.alpha = when (stroke.tool) {
+            DrawingTool.MARKER -> MARKER_ALPHA * stroke.opacity
+            // Longer pencil strokes are blended as a whole.
+            DrawingTool.PENCIL -> if (stroke.points.size > 1) 1f else stroke.opacity
+            DrawingTool.ERASER, DrawingTool.STROKE_ERASER -> 1f
+        }
         paint.strokeWidth = stroke.width
+    }
+
+    /** Not from [Stroke.bounds], because the stroke may still grow. */
+    private fun areaOf(
+        stroke: Stroke,
+    ): Rect {
+        val points = stroke.points
+        return Rect(points.minOf { it.x }, points.minOf { it.y }, points.maxOf { it.x }, points.maxOf { it.y })
+            .inflate(stroke.width)
     }
 
     private fun touches(
@@ -139,6 +162,22 @@ internal class StrokeRenderer {
     private companion object {
         const val MIN_PENCIL_WIDTH = 0.25f
         const val DOT_LENGTH = 0.01f
+    }
+}
+
+/**
+ * Draws the layers of a finished drawing from the lowest to the highest. An
+ * eraser only reaches its own layer.
+ */
+internal fun StrokeRenderer.drawLayers(
+    canvas: Canvas,
+    strokes: List<Stroke>,
+    area: Rect,
+) {
+    strokes.groupBy { it.layer }.toList().sortedBy { (layer, _) -> layer }.forEach { (_, layerStrokes) ->
+        canvas.saveLayer(area, Paint())
+        layerStrokes.forEach { draw(canvas, it) }
+        canvas.restore()
     }
 }
 

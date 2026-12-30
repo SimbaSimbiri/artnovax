@@ -24,6 +24,8 @@ import kotlin.math.hypot
  * the user draws, only the current stroke is drawn on top of that picture, so
  * the cost of a frame does not grow with the drawing.
  *
+ * Every layer has its own picture, so that an eraser only changes its layer.
+ *
  * All positions are on the page, which has a fixed size. How the page appears
  * on the screen is up to [pageView].
  */
@@ -39,6 +41,14 @@ class DrawingState {
         }
     var color by mutableStateOf(Color.Black)
     var width by mutableStateOf(8f)
+    var opacity by mutableStateOf(1f)
+
+    /** New strokes and erasers go here. */
+    var layer by mutableIntStateOf(0)
+
+    /** Hidden layers keep their strokes. */
+    var hiddenLayers by mutableStateOf(emptySet<Int>())
+        private set
 
     var canUndo by mutableStateOf(false)
         private set
@@ -67,10 +77,12 @@ class DrawingState {
     var isZoomed by mutableStateOf(false)
         private set
 
-    /** The picture has the size of the view and shows the page as it was then. */
-    private var picture: ImageBitmap? = null
+    /** Pictures have this size and show the page as it was then. */
+    private var pictureSize = IntSize.Zero
     private var pictureTransform = PageTransform()
-    private var pictureCanvas: Canvas? = null
+
+    /** One for each layer. Null while nothing was drawn there. */
+    private val pictures = arrayOfNulls<Picture>(LAYER_COUNT)
     private var active: Stroke? = null
     private val smoother = StrokeSmoother()
     private var pointsInPicture = 0
@@ -95,14 +107,27 @@ class DrawingState {
     fun resize(
         size: IntSize,
     ) {
-        val current = picture
-        if (size.width <= 0 || size.height <= 0 || (current?.width == size.width && current.height == size.height)) return
+        if (size.width <= 0 || size.height <= 0 || size == pictureSize) return
 
         cancel()
         pageView.changeView(size.toSize())
         if (pageView.page == Size.Zero || (isEmpty && !canUndo && !canRedo)) pageView.changePage(size.toSize())
-        picture = ImageBitmap(size.width, size.height).also { pictureCanvas = Canvas(it) }
-        redrawPicture()
+        pictureSize = size
+        pictures.fill(null)
+        redrawPictures()
+    }
+
+    /** Can also hide the layer in use. Drawing there shows it again. */
+    fun setLayerVisible(
+        layer: Int,
+        isVisible: Boolean,
+    ) {
+        cancel()
+        val hidden = if (isVisible) hiddenLayers - layer else hiddenLayers + layer
+        if (hidden == hiddenLayers) return
+        hiddenLayers = hidden
+        changeCount++
+        revision++
     }
 
     /** Until [sharpen] is called, the picture is only stretched. */
@@ -118,12 +143,12 @@ class DrawingState {
 
     /** Draws the picture again for the current zoom. */
     internal fun sharpen() {
-        if (pictureTransform != transform) redrawPicture()
+        if (pictureTransform != transform) redrawPictures()
     }
 
     fun showWholePage() {
         pageView.showAll()
-        redrawPicture()
+        redrawPictures()
     }
 
     /**
@@ -150,17 +175,19 @@ class DrawingState {
         timeMillis: Long? = null,
     ) {
         finish()
+        setLayerVisible(this.layer, true)
         if (tool == DrawingTool.STROKE_ERASER) {
             removal = Removal(finished.toList(), point)
             removeStrokesAt(point)
             return
         }
 
-        // Erasing changes the drawing itself, which a layer above it cannot show.
-        liveLayer = layer.takeIf { tool != DrawingTool.ERASER }
+        // Erasing changes the drawing itself, which something above it cannot
+        // show. It would also cover the layers above the current one.
+        liveLayer = layer.takeIf { tool != DrawingTool.ERASER && !isCovered() }
         smoother.start(width)
         addPoint(point, timeMillis)
-        active = Stroke(tool, color, width, smoother.points)
+        active = Stroke(tool, color, width, smoother.points, opacity, this.layer)
         pointsInPicture = 0
         revision++
     }
@@ -177,12 +204,16 @@ class DrawingState {
         // Long pencil strokes move into the picture bit by bit, so that
         // finishing them does not take long. A layer above hides this.
         val finishedPoints = smoother.stablePoints - 1
-        if (stroke.tool == DrawingTool.PENCIL && finishedPoints - pointsInPicture >= MAX_LIVE_POINTS) {
-            drawInPicture { renderer.drawSegments(it, stroke, pointsInPicture, finishedPoints) }
+        val canBeDivided = stroke.tool == DrawingTool.PENCIL && stroke.opacity == 1f
+        if (canBeDivided && finishedPoints - pointsInPicture >= MAX_LIVE_POINTS) {
+            drawInPicture(stroke.layer) { renderer.drawSegments(it, stroke, pointsInPicture, finishedPoints) }
             pointsInPicture = finishedPoints
         }
         if (liveLayer == null) revision++
     }
+
+    /** Whether a visible layer above the current one has strokes. */
+    private fun isCovered(): Boolean = finished.any { it.layer > layer && it.layer !in hiddenLayers }
 
     /** Keeps the width that the user sees while drawing. */
     private fun addPoint(
@@ -233,7 +264,7 @@ class DrawingState {
     fun finish() {
         removal?.let { finishRemoval(it) }
         val stroke = active ?: return
-        drawInPicture { renderer.draw(it, stroke, pointsInPicture) }
+        drawInPicture(stroke.layer) { renderer.draw(it, stroke, pointsInPicture) }
         val complete = stroke.copy(points = smoother.points.toList())
         finished += complete
         changes += Change.Added(complete)
@@ -249,12 +280,14 @@ class DrawingState {
             removal = null
             replaceStrokes(it.before)
         }
-        if (active == null) return
+        val stroke = active ?: return
         val isPartlyInPicture = pointsInPicture > 0
         endActive()
-        if (isPartlyInPicture) redrawPicture() else changed()
+        if (isPartlyInPicture) redrawPicture(stroke.layer)
+        changed()
     }
 
+    /** Like [redo], this shows hidden layers, because the user should see what happens. */
     fun undo() {
         cancel()
         val change = changes.removeLastOrNull() ?: return
@@ -264,9 +297,14 @@ class DrawingState {
         when (change) {
             is Change.Added -> {
                 finished.removeAt(finished.lastIndex)
-                redrawPicture()
+                hiddenLayers -= change.stroke.layer
+                redrawPicture(change.stroke.layer)
+                changed()
             }
-            is Change.Removed -> replaceStrokes(change.before)
+            is Change.Removed -> {
+                hiddenLayers -= change.layers
+                replaceStrokes(change.before)
+            }
         }
     }
 
@@ -279,16 +317,23 @@ class DrawingState {
         when (change) {
             is Change.Added -> {
                 finished += change.stroke
-                drawInPicture { renderer.draw(it, change.stroke) }
+                hiddenLayers -= change.stroke.layer
+                drawInPicture(change.stroke.layer) { renderer.draw(it, change.stroke) }
                 changed()
             }
-            is Change.Removed -> replaceStrokes(change.after)
+            is Change.Removed -> {
+                hiddenLayers -= change.layers
+                replaceStrokes(change.after)
+            }
         }
     }
 
+    /** Empties all layers. */
     fun clear() {
         cancel()
         if (finished.isEmpty()) return
+        hiddenLayers = emptySet()
+        layer = 0
         changes += Change.Removed(finished.toList(), emptyList())
         undone.clear()
         changeCount++
@@ -302,7 +347,10 @@ class DrawingState {
     fun open(
         strokes: List<Stroke>,
         page: Size?,
+        hiddenLayers: Set<Int> = emptySet(),
     ) {
+        this.hiddenLayers = hiddenLayers
+        layer = strokes.lastOrNull()?.layer ?: 0
         pageView.changePage(page ?: pageAround(strokes))
         endActive()
         removal = null
@@ -323,9 +371,16 @@ class DrawingState {
         @Suppress("UNUSED_EXPRESSION")
         revision
 
-        picture?.let { drawPicture(canvas, it) }
-        if (liveLayer == null) active?.let { stroke ->
-            onPage(canvas) { renderer.draw(canvas, stroke, pointsInPicture) }
+        for (layer in 0 until LAYER_COUNT) {
+            if (layer in hiddenLayers) continue
+            val stroke = active?.takeIf { it.layer == layer && liveLayer == null }
+            val isErasing = stroke?.tool == DrawingTool.ERASER
+
+            // Otherwise the eraser would show through to the layers below.
+            if (isErasing) canvas.saveLayer(Rect(Offset.Zero, pictureSize.toSize()), picturePaint)
+            pictures[layer]?.let { drawPicture(canvas, it.bitmap) }
+            if (stroke != null) onPage(canvas) { renderer.draw(canvas, stroke, pointsInPicture) }
+            if (isErasing) canvas.restore()
         }
     }
 
@@ -351,11 +406,13 @@ class DrawingState {
     }
 
     private fun drawInPicture(
+        layer: Int,
         draw: (Canvas) -> Unit,
     ) {
-        val canvas = pictureCanvas ?: return
+        if (pictureSize == IntSize.Zero) return
         // The user may start to draw while a zoom is still settling.
-        if (pictureTransform != transform) redrawPicture()
+        if (pictureTransform != transform) redrawPictures()
+        val canvas = pictureFor(layer).canvas
         onPage(canvas) { draw(canvas) }
     }
 
@@ -401,11 +458,13 @@ class DrawingState {
     private fun removeStrokesAt(
         point: StrokePoint,
     ) {
-        val touched = visibleStrokesAt(finished, point.x, point.y, eraserRadius())
+        val onLayer = finished.indices.filter { finished[it].layer == layer }
+        val touched = visibleStrokesAt(onLayer.map(finished::get), point.x, point.y, eraserRadius())
         if (touched.isEmpty()) return
 
-        touched.asReversed().forEach(finished::removeAt)
-        redrawPicture()
+        touched.asReversed().forEach { finished.removeAt(onLayer[it]) }
+        redrawPicture(layer)
+        changed()
     }
 
     private fun finishRemoval(
@@ -424,22 +483,38 @@ class DrawingState {
     ) {
         finished.clear()
         finished += strokes
-        redrawPicture()
+        redrawPictures()
     }
 
     private fun eraserRadius(): Float = maxOf(width / 2, MIN_ERASER_RADIUS)
 
-    private fun redrawPicture() {
-        val current = picture
-        val canvas = pictureCanvas
-        if (current != null && canvas != null) {
-            canvas.drawRect(0f, 0f, current.width.toFloat(), current.height.toFloat(), clearPaint)
-            pictureTransform = transform
-            onPage(canvas) { finished.forEach { renderer.draw(canvas, it) } }
-        }
+    private fun redrawPictures() {
+        pictureTransform = transform
+        for (layer in 0 until LAYER_COUNT) redrawPicture(layer)
         isZoomed = pageView.zoom > 1f
         changed()
     }
+
+    private fun redrawPicture(
+        layer: Int,
+    ) {
+        if (pictureSize == IntSize.Zero) return
+        if (pictureTransform != transform) return redrawPictures()
+        val strokes = finished.filter { it.layer == layer }
+        if (strokes.isEmpty()) {
+            // Pictures need much memory, and most drawings have one layer.
+            pictures[layer] = null
+            return
+        }
+
+        val canvas = pictureFor(layer).canvas
+        canvas.drawRect(0f, 0f, pictureSize.width.toFloat(), pictureSize.height.toFloat(), clearPaint)
+        onPage(canvas) { strokes.forEach { renderer.draw(canvas, it) } }
+    }
+
+    private fun pictureFor(
+        layer: Int,
+    ): Picture = pictures[layer] ?: Picture(ImageBitmap(pictureSize.width, pictureSize.height)).also { pictures[layer] = it }
 
     private fun endActive() {
         liveLayer?.hide()
@@ -464,11 +539,22 @@ class DrawingState {
         const val MIN_ERASER_RADIUS = 10f
     }
 
+    private class Picture(
+        val bitmap: ImageBitmap,
+    ) {
+        val canvas = Canvas(bitmap)
+    }
+
     /** One step of undo and redo. */
     private sealed interface Change {
         class Added(val stroke: Stroke) : Change
 
-        class Removed(val before: List<Stroke>, val after: List<Stroke>) : Change
+        class Removed(val before: List<Stroke>, val after: List<Stroke>) : Change {
+            val layers: Set<Int>
+                get() = (0 until LAYER_COUNT).filterTo(mutableSetOf()) { layer ->
+                    before.count { it.layer == layer } != after.count { it.layer == layer }
+                }
+        }
     }
 
     /** One movement of the stroke eraser, which counts as one step. */

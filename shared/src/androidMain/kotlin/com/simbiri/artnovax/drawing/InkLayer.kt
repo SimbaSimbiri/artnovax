@@ -139,7 +139,7 @@ internal class InkLayer(
         stroke: Stroke,
     ): Brush {
         val isMarker = stroke.tool == DrawingTool.MARKER
-        val color = if (isMarker) stroke.color.copy(alpha = MARKER_ALPHA) else stroke.color
+        val color = stroke.color.copy(alpha = if (isMarker) MARKER_ALPHA * stroke.opacity else stroke.opacity)
 
         return Brush.createWithColorIntArgb(
             family = if (isMarker) StockBrushes.marker() else StockBrushes.pressurePen(),

@@ -72,7 +72,7 @@ class PastRunViewModel(
             val own = journeys.localRun(id) ?: return@launch
             local = own
             drawings = own.session.steps.filter { it.activity.isDrawn }
-                .map { it to runs.drawing(own, it.id)?.strokes.orEmpty() }.filter { (_, strokes) -> strokes.isNotEmpty() }
+                .map { it to runs.drawing(own, it.id)?.visibleStrokes.orEmpty() }.filter { (_, strokes) -> strokes.isNotEmpty() }
         }
     }
 
