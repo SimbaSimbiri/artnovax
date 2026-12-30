@@ -3,6 +3,8 @@ package com.simbiri.artnovax.account
 import com.simbiri.artnovax.AppServices
 import com.simbiri.artnovax.Storage
 import com.simbiri.artnovax.editor.FakeEditor
+import com.simbiri.artnovax.media.FakeStorage
+import com.simbiri.artnovax.media.MediaFile
 import com.simbiri.artnovax.reminders.PlannedReminder
 import com.simbiri.artnovax.storage.Vault
 import io.ktor.client.engine.mock.MockEngine
@@ -49,7 +51,8 @@ internal class FakeServer {
     var supportSuggested = false
     var helpLines = "[]"
     var userType = "ENTHUSIAST"
-    val editor = FakeEditor()
+    val storage = FakeStorage()
+    val editor = FakeEditor(storage)
 
     /** Email addresses with the number of their role. */
     val invitations: MutableMap<String, Int> = ConcurrentHashMap()
@@ -79,6 +82,10 @@ internal class FakeServer {
         if (isOffline) throw IOException("offline")
         val path = request.url.encodedPath
         requests += path
+        if (request.url.host == FakeStorage.HOST) {
+            val answer = storage.answer(request.method, path, request.body.toByteArray(), request.body.contentType?.toString())
+            return@MockEngine if (answer == null) respond("<Error/>", HttpStatusCode.NotFound) else respond(answer)
+        }
         val body = request.body.toByteArray().decodeToString()
 
         when (path) {
@@ -159,6 +166,8 @@ internal class FakeServer {
             }
             in sessions.map { "/therapy-sessions/${it.id}" } ->
                 json(sessions.first { path.endsWith("/${it.id}") }.details)
+            in sessions.flatMap { session -> session.media.map { "/therapy-sessions/${session.id}/assets/${it.id}/download" } } ->
+                json(storage.downloadLink(path.split("/")[4]))
             "/crisis-resources" -> json(helpLines)
             "/me/recommendations" -> ifSignedIn(request) {
                 json(
@@ -305,18 +314,24 @@ internal class FakeSession(
     private val goals: List<String>,
     private val cautions: List<String> = emptyList(),
     private val steps: List<String>? = null,
+    private val cover: MediaFile? = null,
+    /** Belongs to every step. */
+    private val stepMedia: List<MediaFile> = emptyList(),
 ) {
+    val media get() = listOfNotNull(cover) + stepMedia
+
     private val shared
         get() = """"id":"$id","title":"$title","description":"Slow down with $title.","tagline":null,
             "intensity":"GENTLE","goalTags":${goals.quoted()},"contraindications":${cautions.quoted()},
-            "moduleCount":2,"estimatedDurationMinutes":10,"somethingNew":true"""
+            "moduleCount":2,"estimatedDurationMinutes":10,"somethingNew":true,"coverAsset":${Json.encodeToString(cover)}"""
 
     val summary get() = "{$shared}"
     val details get() = "{$shared,\"modules\":[" + (steps?.mapIndexed(::step) ?: DEFAULT_STEPS).joinToString(",") + "]}"
 
     private fun step(index: Int, modality: String) = """{"id":"step-$index","orderIndex":$index,
         "title":"Step $modality","whyThisHelps":"It helps.","modality":"$modality","estimatedDurationSeconds":60,
-        "isSkippable":${modality == "JOURNALING"},"goal":"x","instructions":"Do $modality"}"""
+        "isSkippable":${modality == "JOURNALING"},"goal":"x","instructions":"Do $modality",
+        "assets":${Json.encodeToString(stepMedia)}}"""
 
     private fun List<String>.quoted() = joinToString(",", "[", "]") { "\"$it\"" }
 

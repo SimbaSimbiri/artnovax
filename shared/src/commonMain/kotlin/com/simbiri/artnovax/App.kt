@@ -9,6 +9,7 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffo
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -43,6 +44,7 @@ import com.simbiri.artnovax.journey.ui.JourneyScreen
 import com.simbiri.artnovax.journey.ui.JourneyViewModel
 import com.simbiri.artnovax.journey.ui.PastRunScreen
 import com.simbiri.artnovax.journey.ui.PastRunViewModel
+import com.simbiri.artnovax.media.LocalMedia
 import com.simbiri.artnovax.navigation.Destination
 import com.simbiri.artnovax.navigation.Route
 import com.simbiri.artnovax.player.ui.PlayerScreen
@@ -73,70 +75,77 @@ fun App(
     services: AppServices,
 ) {
     ArtNovaXTheme {
-        val navController = rememberNavController()
-        val state by services.accounts.state.collectAsState()
-        val scope = rememberCoroutineScope()
+        CompositionLocalProvider(LocalMedia provides services.media) { Screens(services) }
+    }
+}
 
-        val openHelp = { navController.navigate(Route.Help) { launchSingleTop = true } }
+@Composable
+private fun Screens(
+    services: AppServices,
+) {
+    val navController = rememberNavController()
+    val state by services.accounts.state.collectAsState()
+    val scope = rememberCoroutineScope()
 
-        // Nothing takes the help lines away. The app catches up afterwards.
-        val isHelpOpen = navController.currentBackStackEntryAsState().value?.destination?.hasRoute<Route.Help>() == true
-        LaunchedEffect(state, isHelpOpen) { if (!isHelpOpen) navController.follow(state) }
+    val openHelp = { navController.navigate(Route.Help) { launchSingleTop = true } }
 
-        WithMainNavigation(navController) {
-            NavHost(navController, startDestination = Route.Start, modifier = Modifier.fillMaxSize()) {
-                composable<Route.Start> {}
-                accountScreens(
-                    navController = navController,
-                    accounts = services.accounts,
-                    account = { (state as? AccountState.SignedIn)?.account },
-                    signedOutReason = {
-                        (state as? AccountState.SignedOut)?.reason ?: AccountState.SignedOut.Reason.NONE
-                    },
-                    onOpenHelp = openHelp,
+    // Nothing takes the help lines away. The app catches up afterwards.
+    val isHelpOpen = navController.currentBackStackEntryAsState().value?.destination?.hasRoute<Route.Help>() == true
+    LaunchedEffect(state, isHelpOpen) { if (!isHelpOpen) navController.follow(state) }
+
+    WithMainNavigation(navController) {
+        NavHost(navController, startDestination = Route.Start, modifier = Modifier.fillMaxSize()) {
+            composable<Route.Start> {}
+            accountScreens(
+                navController = navController,
+                accounts = services.accounts,
+                account = { (state as? AccountState.SignedIn)?.account },
+                signedOutReason = {
+                    (state as? AccountState.SignedOut)?.reason ?: AccountState.SignedOut.Reason.NONE
+                },
+                onOpenHelp = openHelp,
+            )
+            composable<Route.Help> {
+                HelpScreen(
+                    model = viewModel { HelpViewModel(services.helpLines) },
+                    onBack = { navController.popBackStack() },
                 )
-                composable<Route.Help> {
-                    HelpScreen(
-                        model = viewModel { HelpViewModel(services.helpLines) },
-                        onBack = { navController.popBackStack() },
-                    )
-                }
-                mainAreas(navController, services, openHelp)
-                composable<Route.Profile> {
-                    (state as? AccountState.SignedIn)?.let {
-                        ProfileScreen(
-                            account = it.account,
-                            onOpenHelp = openHelp,
-                            onOpenEditor = if (EditorRights(it.account).canCreate) {
-                                { navController.navigate(Route.Editor) }
-                            } else {
-                                null
-                            },
-                            onOpenTeam = if (it.account.canInvite) {
-                                { navController.navigate(Route.Team) }
-                            } else {
-                                null
-                            },
-                            onConfirmEmail = { navController.navigate(Route.ConfirmEmail) },
-                            onOpenReminders = { navController.navigate(Route.Reminders) },
-                            onOpenSecurity = { navController.navigate(Route.Security) },
-                            onOpenPrivacy = { navController.navigate(Route.Privacy) },
-                            onLogOut = { scope.launch { services.accounts.logOut() } },
-                        )
-                    }
-                }
-                sessionScreens(navController, services, openHelp)
-                composable<Route.Reports> {
-                    val account = (state as? AccountState.SignedIn)?.account ?: return@composable
-                    ReportInboxScreen(
-                        model = viewModel { ReportInboxViewModel(services.reports, EditorRights(account).canReview) },
-                        onOpenSession = { navController.navigate(Route.EditorSession(it)) },
-                        onBack = { navController.popBackStack() },
-                    )
-                }
-                editorScreens(navController, services.editor) { (state as? AccountState.SignedIn)?.account }
-                settingsScreens(navController, services)
             }
+            mainAreas(navController, services, openHelp)
+            composable<Route.Profile> {
+                (state as? AccountState.SignedIn)?.let {
+                    ProfileScreen(
+                        account = it.account,
+                        onOpenHelp = openHelp,
+                        onOpenEditor = if (EditorRights(it.account).canCreate) {
+                            { navController.navigate(Route.Editor) }
+                        } else {
+                            null
+                        },
+                        onOpenTeam = if (it.account.canInvite) {
+                            { navController.navigate(Route.Team) }
+                        } else {
+                            null
+                        },
+                        onConfirmEmail = { navController.navigate(Route.ConfirmEmail) },
+                        onOpenReminders = { navController.navigate(Route.Reminders) },
+                        onOpenSecurity = { navController.navigate(Route.Security) },
+                        onOpenPrivacy = { navController.navigate(Route.Privacy) },
+                        onLogOut = { scope.launch { services.accounts.logOut() } },
+                    )
+                }
+            }
+            sessionScreens(navController, services, openHelp)
+            composable<Route.Reports> {
+                val account = (state as? AccountState.SignedIn)?.account ?: return@composable
+                ReportInboxScreen(
+                    model = viewModel { ReportInboxViewModel(services.reports, EditorRights(account).canReview) },
+                    onOpenSession = { navController.navigate(Route.EditorSession(it)) },
+                    onBack = { navController.popBackStack() },
+                )
+            }
+            editorScreens(navController, services.editor, services.media) { (state as? AccountState.SignedIn)?.account }
+            settingsScreens(navController, services)
         }
     }
 }

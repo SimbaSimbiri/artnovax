@@ -23,6 +23,7 @@ import com.simbiri.artnovax.editor.SessionInfo
 import com.simbiri.artnovax.editor.Stage
 import com.simbiri.artnovax.editor.StageChange
 import com.simbiri.artnovax.editor.StepContent
+import com.simbiri.artnovax.media.MediaFile
 import com.simbiri.artnovax.network.ApiResult
 import com.simbiri.artnovax.video.YouTubeVideo
 import kotlinx.coroutines.launch
@@ -92,6 +93,8 @@ class EditorSessionViewModel(
     }
 
     fun delete(step: ManagedStep) = sendAndReload { repository.deleteStep(id, step.id) }
+
+    fun remove(file: MediaFile) = sendAndReload { repository.removeMedia(id, file) }
 
     fun change(change: StageChange) = sendAndReload { repository.change(id, change) }
 

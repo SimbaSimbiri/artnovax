@@ -183,7 +183,7 @@ private fun EditorForm(
 }
 
 @Composable
-private fun EditorField(
+internal fun EditorField(
     state: TextFieldState,
     label: StringResource,
     maxLength: Int,

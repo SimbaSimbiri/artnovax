@@ -3,6 +3,7 @@ package com.simbiri.artnovax.editor
 import com.simbiri.artnovax.account.Account
 import com.simbiri.artnovax.catalog.Activity
 import com.simbiri.artnovax.catalog.Goal
+import com.simbiri.artnovax.media.MediaFile
 import com.simbiri.artnovax.video.YouTubeVideo
 import kotlinx.serialization.Serializable
 
@@ -26,6 +27,7 @@ data class ManagedSession(
     val modules: List<ManagedStep> = emptyList(),
     val moduleCount: Int,
     val estimatedDurationMinutes: Int,
+    val coverAsset: MediaFile? = null,
 ) {
     val steps: List<ManagedStep> get() = modules.sortedBy { it.orderIndex }
 
@@ -53,6 +55,7 @@ data class ManagedStep(
     val isSkippable: Boolean = false,
     val isRepeatable: Boolean = true,
     val videoUrl: String? = null,
+    val assets: List<MediaFile> = emptyList(),
 ) {
     val content: StepContent
         get() = StepContent(

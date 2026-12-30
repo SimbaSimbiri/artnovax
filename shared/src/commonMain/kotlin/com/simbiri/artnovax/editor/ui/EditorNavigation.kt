@@ -8,12 +8,15 @@ import androidx.navigation.toRoute
 import com.simbiri.artnovax.account.Account
 import com.simbiri.artnovax.editor.EditorRepository
 import com.simbiri.artnovax.editor.EditorRights
+import com.simbiri.artnovax.media.MediaKind
+import com.simbiri.artnovax.media.MediaRepository
 import com.simbiri.artnovax.navigation.Route
 
 /** The screens for those who create and review sessions. */
 fun NavGraphBuilder.editorScreens(
     navController: NavHostController,
     repository: EditorRepository,
+    media: MediaRepository,
     account: () -> Account?,
 ) {
     composable<Route.Editor> {
@@ -34,7 +37,20 @@ fun NavGraphBuilder.editorScreens(
             onEditInfo = { navController.navigate(Route.EditorInfo(id)) },
             onAddStep = { navController.navigate(Route.EditorStep(id)) },
             onEditStep = { navController.navigate(Route.EditorStep(id, it.id)) },
+            onAddMedia = { step, kind -> navController.navigate(Route.EditorMedia(id, step?.id, isPicture = kind == MediaKind.PICTURE)) },
             onRevised = { navController.openInstead(it) },
+            onBack = { navController.popBackStack() },
+        )
+    }
+    composable<Route.EditorMedia> { entry ->
+        val route = entry.toRoute<Route.EditorMedia>()
+        AddMediaScreen(
+            model = viewModel {
+                val kind = if (route.isPicture) MediaKind.PICTURE else MediaKind.AUDIO
+                AddMediaViewModel(media, route.sessionId, route.stepId, kind)
+            },
+            isCover = route.stepId == null,
+            onSaved = { navController.popBackStack() },
             onBack = { navController.popBackStack() },
         )
     }

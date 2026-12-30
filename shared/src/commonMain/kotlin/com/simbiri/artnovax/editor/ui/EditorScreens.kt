@@ -42,6 +42,10 @@ import com.simbiri.artnovax.editor.ManagedSession
 import com.simbiri.artnovax.editor.ManagedStep
 import com.simbiri.artnovax.editor.Stage
 import com.simbiri.artnovax.editor.StageChange
+import com.simbiri.artnovax.media.MediaFile
+import com.simbiri.artnovax.media.MediaKind
+import com.simbiri.artnovax.media.MediaOwner
+import com.simbiri.artnovax.media.StepMedia
 import com.simbiri.artnovax.resources.*
 import com.simbiri.artnovax.video.StepVideo
 import com.simbiri.artnovax.video.YouTubeVideo
@@ -118,6 +122,8 @@ fun EditorSessionScreen(
     onEditInfo: () -> Unit,
     onAddStep: () -> Unit,
     onEditStep: (ManagedStep) -> Unit,
+    /** Without a step for the cover. */
+    onAddMedia: (step: ManagedStep?, kind: MediaKind) -> Unit,
     onRevised: (newId: String) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -136,10 +142,23 @@ fun EditorSessionScreen(
         Info(session)
         if (canEdit) OutlinedButton(onClick = onEditInfo) { Text(stringResource(Res.string.editor_edit_info)) }
 
+        val owner = MediaOwner(session.id, isPublished = false)
+        if (canEdit || session.coverAsset != null) SectionTitle(Res.string.media_cover)
+        session.coverAsset?.let { EditableMedia(owner, it, canEdit, model) }
+        if (canEdit) {
+            OutlinedButton(onClick = { onAddMedia(null, MediaKind.PICTURE) }) {
+                Text(stringResource(if (session.coverAsset == null) Res.string.media_add_cover else Res.string.media_replace))
+            }
+        }
+
         SectionTitle(Res.string.session_steps)
         session.steps.forEachIndexed { index, step ->
             Step(index + 1, step) {
-                if (canEdit) StepActions(index, session.steps.lastIndex, step, model, onEdit = { onEditStep(step) })
+                step.assets.forEach { EditableMedia(owner, it, canEdit, model) }
+                if (canEdit) {
+                    MediaButtons(step, onAdd = { onAddMedia(step, it) })
+                    StepActions(index, session.steps.lastIndex, step, model, onEdit = { onEditStep(step) })
+                }
             }
         }
         if (session.steps.isEmpty()) FormText(stringResource(Res.string.editor_no_steps))
@@ -150,6 +169,51 @@ fun EditorSessionScreen(
         if (model.isBusy) FormText(stringResource(Res.string.editor_saving))
         FormMessage(model.error)
         StageActions(session, model, onRevised, onDeleted = onBack)
+    }
+}
+
+/** Reviewers see the descriptions too, because some users only have those. */
+@Composable
+private fun EditableMedia(
+    owner: MediaOwner,
+    file: MediaFile,
+    canEdit: Boolean,
+    model: EditorSessionViewModel,
+) = Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    var asksForRemoval by remember { mutableStateOf(false) }
+
+    StepMedia(owner, listOf(file))
+    file.altText?.let { SmallText(stringResource(Res.string.media_described, it)) }
+    if (file.isAudio && file.transcript == null) SmallText(stringResource(Res.string.media_no_transcript))
+    if (canEdit) {
+        TextButton(onClick = { asksForRemoval = true }, enabled = !model.isBusy) {
+            Text(stringResource(if (file.isPicture) Res.string.media_remove_picture else Res.string.media_remove_audio))
+        }
+    }
+    if (asksForRemoval) {
+        Question(
+            title = stringResource(Res.string.media_remove_question),
+            text = Res.string.editor_cannot_undo,
+            confirm = Res.string.delete,
+            onConfirm = { model.remove(file) },
+            onClose = { asksForRemoval = false },
+        )
+    }
+}
+
+@Composable
+private fun MediaButtons(
+    step: ManagedStep,
+    onAdd: (MediaKind) -> Unit,
+) = FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    val hasPicture = step.assets.any { it.isPicture }
+    val hasAudio = step.assets.any { it.isAudio }
+
+    TextButton(onClick = { onAdd(MediaKind.PICTURE) }) {
+        Text(stringResource(if (hasPicture) Res.string.media_other_picture else Res.string.media_add_picture))
+    }
+    TextButton(onClick = { onAdd(MediaKind.AUDIO) }) {
+        Text(stringResource(if (hasAudio) Res.string.media_other_audio else Res.string.media_add_audio))
     }
 }
 

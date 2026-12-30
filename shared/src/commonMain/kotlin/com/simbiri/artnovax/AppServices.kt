@@ -8,6 +8,7 @@ import com.simbiri.artnovax.focus.FocusRepository
 import com.simbiri.artnovax.help.HelpLineRepository
 import com.simbiri.artnovax.home.SuggestionRepository
 import com.simbiri.artnovax.journey.JourneyRepository
+import com.simbiri.artnovax.media.MediaRepository
 import com.simbiri.artnovax.network.ApiClient
 import com.simbiri.artnovax.player.RunRepository
 import com.simbiri.artnovax.privacy.PrivacyRepository
@@ -20,6 +21,7 @@ import io.ktor.client.engine.HttpClientEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /** Where the app keeps files, and what encrypts the private ones. */
 class Storage(
@@ -42,7 +44,8 @@ class AppServices(
 
     val accounts = AccountRepository(client, sessionStore, scope)
     val catalog = CatalogRepository(client, storage?.folder)
-    val editor = EditorRepository(client, accounts)
+    val media = MediaRepository(client, accounts, storage?.folder)
+    val editor = EditorRepository(client, accounts, media)
     val reports = ReportRepository(client, accounts)
     val team = TeamRepository(client, accounts)
     val focus = FocusRepository(storage?.folder, scope)
@@ -52,4 +55,9 @@ class AppServices(
     val suggestions = SuggestionRepository(client, accounts)
     val privacy = PrivacyRepository(client, accounts, runs)
     val reminders = ReminderRepository(client, accounts, runs, reminderScheduler, scope)
+
+    init {
+        // Files of sessions that are gone would otherwise fill the device.
+        scope.launch { media.clean(catalog.usedMedia() + runs.usedMedia()) }
+    }
 }

@@ -1,5 +1,6 @@
 package com.simbiri.artnovax.catalog
 
+import com.simbiri.artnovax.media.MediaFile
 import com.simbiri.artnovax.video.YouTubeVideo
 import kotlinx.serialization.Serializable
 
@@ -32,7 +33,11 @@ data class SessionDetails(
     val contraindications: List<String> = emptyList(),
     val modules: List<SessionStep> = emptyList(),
     val estimatedDurationMinutes: Int,
+    val coverAsset: MediaFile? = null,
 ) {
+    /** Everything that the app can show or play. */
+    val media: List<MediaFile> get() = (listOfNotNull(coverAsset) + steps.flatMap { it.assets }).filter { it.isPicture || it.isAudio }
+
     val goals: List<Goal> get() = goalTags.mapNotNull { goalOf(it) }
     val steps: List<SessionStep> get() = modules.sortedBy { it.orderIndex }
 
@@ -52,6 +57,7 @@ data class SessionStep(
     val estimatedDurationSeconds: Int,
     val isSkippable: Boolean = false,
     val videoUrl: String? = null,
+    val assets: List<MediaFile> = emptyList(),
 ) {
     val activity: Activity get() = Activity.entries.find { it.name == modality } ?: Activity.OTHER
 
