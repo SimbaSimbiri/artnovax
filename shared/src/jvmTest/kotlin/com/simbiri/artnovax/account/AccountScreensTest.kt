@@ -49,15 +49,16 @@ class AccountScreensTest {
     }
 
     @Test
-    fun `nobody under 18 can sign up`() = runApp {
+    fun `only people aged 18 to 30 can sign up`() = runApp {
         press("Create account")
         fillSignUp()
-        clear("Birth date")
-        val lastYear = LocalDate.now().year - 1
-        type("Birth date", "01/01/$lastYear")
-        press("Create account")
 
-        waitForText("You need to be at least 18 years old to use ArtNovaX.")
+        listOf(1, 40).forEach { age ->
+            clear("Birth date")
+            type("Birth date", "01/01/${LocalDate.now().year - age}")
+            press("Create account")
+            waitForText("ArtNovaX is for people aged 18 to 30.")
+        }
         assertTrue(server.requests.isEmpty())
     }
 
@@ -135,7 +136,7 @@ class AccountScreensTest {
         type("First name", "Ada")
         type("Last name", "Test")
         type("Account name", "quietpainter")
-        type("Birth date", "31/12/2001")
+        type("Birth date", "31/12/${LocalDate.now().year - 25}")
     }
 
     private fun ComposeUiTest.type(label: String, text: String) {

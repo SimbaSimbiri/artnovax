@@ -46,7 +46,7 @@
     <string name="mistake_email">Please enter a complete email address.</string>
     <string name="mistake_account_name">Please use 3 to 50 characters.</string>
     <string name="mistake_birth_date">Please enter a real date, such as 31/12/2001.</string>
-    <string name="mistake_too_young">You need to be at least %1$d years old to use ArtNovaX.</string>
+    <string name="mistake_age">ArtNovaX is for people aged %1$d to %2$d.</string>
     <string name="mistake_code">Please enter all 8 digits.</string>
 
     <string name="error_offline">We could not reach ArtNovaX. Check your internet connection and try again.</string>
