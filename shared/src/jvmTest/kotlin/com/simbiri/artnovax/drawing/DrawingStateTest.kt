@@ -347,6 +347,124 @@ class DrawingStateTest {
     }
 
     @Test
+    fun `a see-through pencil has the same strength everywhere`() {
+        state.opacity = 0.5f
+        val points = curve()
+        state.tool = DrawingTool.PENCIL
+        state.width = 10f
+        state.start(points.first())
+        points.drop(1).forEach(state::extend)
+        val live = pixels()
+        assertEquals(0.5f, live.maxOf { it.alpha }, 0.01f)
+
+        state.finish()
+        assertEquals(live, pixels())
+        assertEquals(0.5f, state.strokes.single().opacity)
+    }
+
+    @Test
+    fun `an eraser only changes its own layer`() {
+        line(y = 100f)
+        state.layer = 1
+        state.color = Color.Red
+        line(y = 100f)
+        assertEquals(Color.Red, pixelAt(100, 100))
+
+        // Also while the eraser is still moving.
+        state.tool = DrawingTool.ERASER
+        state.width = 30f
+        state.start(StrokePoint(20f, 100f))
+        state.extend(StrokePoint(180f, 100f))
+        assertEquals(Color.Black, pixelAt(100, 100))
+        state.finish()
+        assertEquals(Color.Black, pixelAt(100, 100))
+
+        eraseStrokes(StrokePoint(100f, 80f), StrokePoint(100f, 120f))
+        assertEquals(Color.Black, pixelAt(100, 100))
+        state.undo()
+        assertEquals(Color.Red, pixelAt(100, 100))
+    }
+
+    @Test
+    fun `lower layers stay below while drawing`() {
+        state.layer = 1
+        state.color = Color.Red
+        line(y = 100f)
+        state.layer = 0
+        state.color = Color.Black
+
+        val live = FakeLayer(showsPressure = true)
+        state.tool = DrawingTool.PENCIL
+        state.start(StrokePoint(20f, 100f), live)
+        state.extend(StrokePoint(180f, 100f))
+        state.showLive()
+        assertEquals(emptyList(), live.calls)
+        assertEquals(Color.Red, pixelAt(100, 100))
+        state.finish()
+        assertEquals(Color.Red, pixelAt(100, 100))
+
+        // Nothing visible lies above any more.
+        state.setLayerVisible(1, false)
+        state.start(StrokePoint(20f, 50f), live)
+        state.extend(StrokePoint(180f, 50f))
+        state.showLive()
+        assertEquals(listOf("show 2"), live.calls)
+        state.finish()
+        assertEquals(Color.Black, pixelAt(100, 100))
+    }
+
+    @Test
+    fun `hidden layers keep their strokes and show again when they change`() {
+        line(y = 50f)
+        state.layer = 2
+        line(y = 100f)
+        val changes = state.changeCount
+
+        state.setLayerVisible(2, false)
+        assertEquals(0f, pixelAt(100, 100).alpha)
+        assertEquals(2, state.strokes.size)
+        assertTrue(state.changeCount > changes)
+
+        state.undo()
+        state.redo()
+        assertEquals(1f, pixelAt(100, 100).alpha)
+
+        state.setLayerVisible(2, false)
+        line(y = 150f)
+        assertEquals(emptySet(), state.hiddenLayers)
+
+        state.setLayerVisible(0, false)
+        eraseStrokes(StrokePoint(100f, 80f), StrokePoint(100f, 120f))
+        state.undo()
+        assertEquals(setOf(0), state.hiddenLayers)
+        state.clear()
+        assertEquals(0, state.layer)
+        state.undo()
+        assertEquals(1f, pixelAt(100, 50).alpha)
+    }
+
+    @Test
+    fun `layers survive turning the screen and opening again`() {
+        line(y = 100f)
+        state.layer = 1
+        state.color = Color.Red
+        state.opacity = 0.5f
+        line(y = 100f)
+        state.setLayerVisible(0, false)
+        val before = pixels()
+
+        state.resize(IntSize(SIZE, SIZE / 2))
+        state.resize(IntSize(SIZE, SIZE))
+        assertEquals(before, pixels())
+
+        val opened = DrawingState().apply { resize(IntSize(SIZE, SIZE)) }
+        opened.open(state.strokes.toList(), state.pageSize, state.hiddenLayers)
+        assertEquals(1, opened.layer)
+        val picture = picture(opened, SIZE, SIZE)
+        assertEquals(before, List(SIZE * SIZE) { picture[it % SIZE, it / SIZE] })
+    }
+
+    @Test
     fun `erasers never use the layer`() {
         val layer = FakeLayer(showsPressure = true)
         listOf(DrawingTool.ERASER, DrawingTool.STROKE_ERASER).forEach { tool ->

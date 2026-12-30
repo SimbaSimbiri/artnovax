@@ -27,7 +27,8 @@ jobs:
             tasks: :shared:jvmTest :desktopApp:compileKotlin
           - name: Android
             os: ubuntu-latest
-            tasks: :androidApp:assembleDebug
+            # The release build removes unused code, which can fail on its own.
+            tasks: :androidApp:assembleDebug :androidApp:bundleRelease
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5

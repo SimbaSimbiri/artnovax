@@ -34,6 +34,7 @@ import com.simbiri.artnovax.resources.help_elsewhere
 import com.simbiri.artnovax.resources.help_find
 import com.simbiri.artnovax.resources.help_private
 import com.simbiri.artnovax.resources.help_text
+import com.simbiri.artnovax.resources.not_medical
 import com.simbiri.artnovax.resources.help_website
 import com.simbiri.artnovax.resources.help_write
 import kotlinx.coroutines.launch
@@ -78,6 +79,7 @@ fun HelpScreen(
         FormText(stringResource(Res.string.help_elsewhere))
         TextButton(onClick = { open("https://findahelpline.com") }) { Text(stringResource(Res.string.help_find)) }
         FormText(stringResource(Res.string.help_private))
+        FormText(stringResource(Res.string.not_medical))
     }
 }
 

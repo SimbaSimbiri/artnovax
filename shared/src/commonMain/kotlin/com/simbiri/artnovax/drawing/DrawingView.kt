@@ -11,8 +11,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 
@@ -33,8 +31,6 @@ fun DrawingView(
             .clip(MaterialTheme.shapes.medium)
             .background(PAPER)
             .semantics { contentDescription = description }
-            // Erased parts would otherwise be cut out of the paper too.
-            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
             .drawBehind {
                 val scale = minOf(size.width / area.width, size.height / area.height)
                 val canvas = drawContext.canvas
@@ -42,7 +38,7 @@ fun DrawingView(
                 canvas.translate((size.width - area.width * scale) / 2, (size.height - area.height * scale) / 2)
                 canvas.scale(scale, scale)
                 canvas.translate(-area.left, -area.top)
-                strokes.forEach { renderer.draw(canvas, it) }
+                renderer.drawLayers(canvas, strokes, area)
                 canvas.restore()
             },
     )

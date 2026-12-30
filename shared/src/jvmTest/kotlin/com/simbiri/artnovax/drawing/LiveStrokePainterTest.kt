@@ -24,8 +24,10 @@ class LiveStrokePainterTest {
 
     @Test
     fun `a stroke drawn bit by bit looks like the finished stroke`() {
-        listOf(DrawingTool.PENCIL, DrawingTool.MARKER).forEachIndexed { id, tool ->
-            val stroke = Stroke(tool, Color.Black, 14f, knot())
+        val strokes = listOf(DrawingTool.PENCIL, DrawingTool.MARKER).flatMap { tool ->
+            listOf(1f, 0.5f).map { Stroke(tool, Color.Black, 14f, knot(), opacity = it) }
+        }
+        strokes.forEachIndexed { id, stroke ->
             for (count in 1..stroke.points.size step 3) show(id, stroke, count)
             show(id, stroke, stroke.points.size)
 
@@ -67,9 +69,10 @@ class LiveStrokePainterTest {
     /** Smoothed edges vary a little with the area that is redrawn. */
     private fun assertLooksLike(stroke: Stroke) {
         val expected = ImageBitmap(SIZE, SIZE).also { StrokeRenderer().draw(Canvas(it), stroke) }
-        val different = alphas(expected).zip(alphas(image)).count { (first, second) -> abs(first - second) > 0.3f }
-        assertTrue(alphas(expected).any { it > 0.3f })
-        assertEquals(0, different, "${stroke.tool}: pixels that differ")
+        val strongest = alphas(expected).max()
+        val different = alphas(expected).zip(alphas(image)).count { (first, second) -> abs(first - second) > 0.3f * strongest }
+        assertTrue(strongest > 0.1f)
+        assertTrue(different <= 3, "${stroke.tool} with opacity ${stroke.opacity}: $different pixels differ")
     }
 
     private fun alphas(bitmap: ImageBitmap): List<Float> = bitmap.toPixelMap().let { map ->

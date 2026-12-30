@@ -30,7 +30,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Msi)
             packageName = "ArtNovaX"
-            packageVersion = "1.0.0"
+            packageVersion = libs.versions.app.versionName.get()
             vendor = "ArtNovaX Mental Health Foundation"
 
             windows {

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
@@ -24,6 +25,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -38,11 +40,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.simbiri.artnovax.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.roundToInt
 
 /** Colours that go with the theme and stay apart on paper. */
 enum class Ink(
@@ -101,7 +105,11 @@ fun DrawingBoard(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) { Inks(state) }
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Widths(state) }
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Widths(state)
+                            OpacityMenu(state)
+                            LayerMenu(state)
+                        }
                     }
                     footer()
                 }
@@ -117,6 +125,8 @@ fun DrawingBoard(
                 ToolRow {
                     Inks(state)
                     Widths(state)
+                    OpacityMenu(state)
+                    LayerMenu(state)
                 }
                 Page(state, pen, Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp), overlay)
                 footer()
@@ -201,6 +211,67 @@ private fun Widths(
 }
 
 @Composable
+private fun OpacityMenu(
+    state: DrawingState,
+) {
+    var isOpen by remember { mutableStateOf(false) }
+
+    Box {
+        TextButton(onClick = { isOpen = true }, enabled = !state.tool.isEraser) {
+            Text(stringResource(Res.string.opacity, percentOf(state.opacity)))
+        }
+        DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
+            OPACITIES.forEach { opacity ->
+                DropdownMenuItem(
+                    text = { Text(percentOf(opacity)) },
+                    onClick = {
+                        state.opacity = opacity
+                        isOpen = false
+                    },
+                )
+            }
+        }
+    }
+}
+
+/** The highest layer comes first, as it lies on top. */
+@Composable
+private fun LayerMenu(
+    state: DrawingState,
+) {
+    var isOpen by remember { mutableStateOf(false) }
+
+    Box {
+        TextButton(onClick = { isOpen = true }) { Text(stringResource(Res.string.layer, state.layer + 1)) }
+        DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
+            Text(
+                text = stringResource(Res.string.layers_text),
+                modifier = Modifier.widthIn(max = 260.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            for (layer in LAYER_COUNT - 1 downTo 0) {
+                val isHidden = layer in state.hiddenLayers
+                DropdownMenuItem(
+                    text = { Text(stringResource(Res.string.layer, layer + 1)) },
+                    modifier = Modifier.semantics { selected = state.layer == layer },
+                    leadingIcon = { RadioButton(state.layer == layer, onClick = null) },
+                    trailingIcon = {
+                        TextButton(onClick = { state.setLayerVisible(layer, isHidden) }) {
+                            Text(stringResource(if (isHidden) Res.string.layer_show else Res.string.layer_hide))
+                        }
+                    },
+                    onClick = {
+                        state.layer = layer
+                        isOpen = false
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun PenMenu(
     pen: Pen,
     onChoose: (Pen) -> Unit,
@@ -264,5 +335,10 @@ private val Pen.label: StringResource
         Pen.ANDROID_INK -> Res.string.pen_android_ink
     }
 
+private fun percentOf(
+    opacity: Float,
+): String = "${(opacity * 100).roundToInt()}%"
+
+private val OPACITIES = listOf(1f, 0.75f, 0.5f, 0.25f)
 private val SIDE_BY_SIDE_WIDTH = 600.dp
 private val SIDE_WIDTH = 280.dp

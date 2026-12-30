@@ -43,7 +43,8 @@ data class Journey(
             return Journey(
                 runs = newestFirst,
                 completedSessions = completed.size,
-                totalMinutes = (runs.sumOf { it.activeSeconds.toLong() } / 60).toInt(),
+                // Rounded like each session, so that the numbers on the screen add up.
+                totalMinutes = runs.sumOf { it.minutes },
                 // Not lost until a whole day has passed without practice.
                 currentStreakDays = streaks.lastOrNull()
                     ?.takeIf { it.last() >= today.minus(1, DateTimeUnit.DAY) }?.size ?: 0,

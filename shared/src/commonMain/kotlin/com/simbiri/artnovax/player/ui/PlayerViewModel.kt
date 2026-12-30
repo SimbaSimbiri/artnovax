@@ -187,7 +187,7 @@ class PlayerViewModel(
 
         if (step.activity.isDrawn) {
             val state = DrawingState().apply { prepareFor(step) }
-            runs.drawing(current, step.id)?.takeIf { it.strokes.isNotEmpty() }?.let { state.open(it.strokes, it.page) }
+            runs.drawing(current, step.id)?.takeIf { it.strokes.isNotEmpty() }?.let { state.open(it.strokes, it.page, it.hiddenLayers) }
             savedChanges = state.changeCount
             drawing = state
         }
@@ -209,7 +209,7 @@ class PlayerViewModel(
         val step = current.step ?: return
         if (state.changeCount == savedChanges) return
         savedChanges = state.changeCount
-        runs.saveDrawing(current, step.id, Drawing(state.strokes.toList(), state.pageSize))
+        runs.saveDrawing(current, step.id, Drawing(state.strokes.toList(), state.pageSize, state.hiddenLayers))
     }
 
     @OptIn(FlowPreview::class)

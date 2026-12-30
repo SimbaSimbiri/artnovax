@@ -29,11 +29,18 @@ data class StrokePoint(
     val pressure: Float = 1f,
 )
 
+/** How many layers a drawing can have. */
+const val LAYER_COUNT = 3
+
 data class Stroke(
     val tool: DrawingTool,
     val color: Color,
     val width: Float,
     val points: List<StrokePoint>,
+    /** From 0 to 1. Makes markers even more see-through; erasers ignore it. */
+    val opacity: Float = 1f,
+    /** The lowest one is 0. Erasers only change their own layer. */
+    val layer: Int = 0,
 ) {
     /** The area of the points, without the width. Only for finished strokes. */
     internal val bounds: Rect by lazy(LazyThreadSafetyMode.NONE) {

@@ -170,6 +170,19 @@ class PlayerTest {
         assertEquals(listOf(stroke), saved.strokes)
         assertEquals(AreaSize(800f, 600f), saved.page)
 
+        val upper = stroke.copy(opacity = 0.5f, layer = 2)
+        val layered = Json.decodeFromString<DrawingFile>(
+            Json.encodeToString(DrawingFile.of(Drawing(listOf(stroke, upper), null, hiddenLayers = setOf(0))))
+        ).toDrawing()
+        assertEquals(listOf(stroke, upper), layered.strokes)
+        assertEquals(listOf(upper), layered.visibleStrokes)
+
+        // From before opacity and layers existed.
+        val old = Json.decodeFromString<DrawingFile>(
+            """{"strokes":[{"tool":"PENCIL","color":-16777216,"width":14.0,"points":[10,20,100]}],"pageWidth":800.0,"pageHeight":600.0}"""
+        ).toDrawing().visibleStrokes.single()
+        assertEquals(1f to 0, old.opacity to old.layer)
+
         runApp {
             openSession()
             press("Start"); press("Begin"); press("Next"); press("Next")
