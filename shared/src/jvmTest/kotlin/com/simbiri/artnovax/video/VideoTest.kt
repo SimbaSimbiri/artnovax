@@ -54,6 +54,6 @@ class VideoTest {
         waitForIdle()
         assertEquals(emptyList(), opened)
         onNodeWithText("Watch the video").performClick()
-        assertEquals(listOf("https://www.youtube.com/watch?v=pY0Ldqwmz_Q"), opened)
+        assertEquals(listOf("https://artnovax.org/app/video/pY0Ldqwmz_Q"), opened)
     }
 }
