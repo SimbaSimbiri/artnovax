@@ -37,7 +37,7 @@ import com.simbiri.artnovax.resources.video_stay
 import com.simbiri.artnovax.resources.video_watch
 import org.jetbrains.compose.resources.stringResource
 
-/** Whether [VideoPlayer] works on this platform. Otherwise videos open in the browser. */
+/** Whether [VideoPlayer] works on this platform. Otherwise videos open on the website. */
 expect val playsVideosInApp: Boolean
 
 /** What a [VideoPlayer] tells the app. */
@@ -130,7 +130,7 @@ fun WatchButton(
 
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         OutlinedButton(
-            onClick = { if (playsVideosInApp) state.open() else uriHandler.openOrIgnore(state.video.address) },
+            onClick = { if (playsVideosInApp) state.open() else uriHandler.openOrIgnore(state.video.page) },
         ) {
             Icon(Icons.Outlined.PlayArrow, contentDescription = null)
             Text(stringResource(Res.string.video_watch))

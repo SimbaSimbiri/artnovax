@@ -6,6 +6,9 @@ class YouTubeVideo private constructor(
 ) {
     val address: String get() = "https://www.youtube.com/watch?v=$id"
 
+    /** Shows only the video, without the other videos around it on YouTube. */
+    val page: String get() = "https://artnovax.org/app/video/$id"
+
     companion object {
         private val LINK = Regex(
             "https://(?:(?:www\\.|m\\.)?youtube\\.com/(?:watch\\?(?:[^#]*&)?v=|shorts/|live/|embed/)|youtu\\.be/)" +
