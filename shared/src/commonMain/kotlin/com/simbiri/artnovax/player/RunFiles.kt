@@ -2,6 +2,7 @@ package com.simbiri.artnovax.player
 
 import com.simbiri.artnovax.Storage
 import com.simbiri.artnovax.journey.PastRun
+import com.simbiri.artnovax.reminders.SavedReminders
 import com.simbiri.artnovax.storage.AtomicFile
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
@@ -44,6 +45,14 @@ internal class RunFiles(
         userId: String,
         history: List<PastRun>,
     ) = write(userId, HISTORY, json.encodeToString(history))
+
+    fun readReminders(userId: String): SavedReminders? = read(userId, REMINDERS)
+        ?.let { attempt { json.decodeFromString<SavedReminders>(it) } }
+
+    fun writeReminders(
+        userId: String,
+        reminders: SavedReminders,
+    ) = write(userId, REMINDERS, json.encodeToString(reminders))
 
     fun readDrawing(
         run: Run,
@@ -90,5 +99,6 @@ internal class RunFiles(
     private companion object {
         const val RUN = ".run"
         const val HISTORY = "history"
+        const val REMINDERS = "reminders"
     }
 }

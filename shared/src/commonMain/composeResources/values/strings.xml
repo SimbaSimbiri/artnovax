@@ -263,4 +263,47 @@
     <string name="delete_account_forever">Delete forever</string>
     <string name="account_deleted">Your account has been deleted. Take good care of yourself.</string>
     <string name="error_password">The password is not correct. After several wrong tries, wait a few minutes.</string>
+
+    <string name="help">Get help now</string>
+    <string name="help_text">You do not have to go through this alone. These people are there to listen, and you can call even if you are not sure that it is serious enough.</string>
+    <string name="help_call">Call %1$s</string>
+    <string name="help_write">Write to %1$s</string>
+    <string name="help_website">Open the website</string>
+    <string name="help_elsewhere">These numbers are for Kenya. Anywhere else, call the emergency number of your country or look for a help line near you.</string>
+    <string name="help_find">Find help in another country</string>
+    <string name="help_private">ArtNovaX does not tell anyone that you opened this page. Nobody at ArtNovaX can call for you.</string>
+    <string name="help_cannot_open">This device cannot open that. Please use a phone and dial the number yourself.</string>
+
+    <string name="step_with_video">with video</string>
+    <string name="video_watch">Watch the video</string>
+    <string name="video_hide">Close the video</string>
+    <string name="video_open_youtube">Open in YouTube</string>
+    <string name="video_from_youtube">The video comes from YouTube. YouTube learns that you watch it.</string>
+
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="reminders">Reminders</string>
+    <string name="reminders_text">A small reminder can help you find a moment for yourself. We leave you alone on days when you already practiced.</string>
+    <string name="reminder_enabled">Remind me to practice</string>
+    <string name="reminder_daily">Every day</string>
+    <string name="reminder_weekly">Once a week</string>
+    <string name="nudge_enabled">Write to me once after a week without practice</string>
+    <string name="reminder_time">Time: %1$s</string>
+    <string name="reminder_choose_time">When should we remind you?</string>
+    <string name="reminder_next">Next: %1$s, %2$s at about %3$s</string>
+    <string name="reminders_only_open">On a computer, reminders only appear while ArtNovaX is open.</string>
+    <string name="notifications_off">Your device does not let ArtNovaX show notifications yet.</string>
+    <string name="notifications_allow">Allow notifications</string>
+    <string name="notification_channel">Reminders</string>
+    <string name="notification_reminder">Time for a quiet moment?</string>
+    <string name="notification_nudge">Whenever you like, we are here.</string>
+    <string-array name="weekdays">
+        <item>Mon</item>
+        <item>Tue</item>
+        <item>Wed</item>
+        <item>Thu</item>
+        <item>Fri</item>
+        <item>Sat</item>
+        <item>Sun</item>
+    </string-array>
 </resources>

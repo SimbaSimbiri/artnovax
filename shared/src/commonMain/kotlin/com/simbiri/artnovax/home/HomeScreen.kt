@@ -2,6 +2,7 @@ package com.simbiri.artnovax.home
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,6 +14,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -20,9 +22,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.unit.dp
 import com.simbiri.artnovax.catalog.ui.Loading
 import com.simbiri.artnovax.catalog.ui.Message
@@ -33,17 +35,18 @@ import com.simbiri.artnovax.catalog.ui.label
 import com.simbiri.artnovax.player.Run
 import com.simbiri.artnovax.player.RunStage
 import com.simbiri.artnovax.resources.*
+import kotlin.time.Clock
 import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-import kotlin.time.Clock
 
 @Composable
 fun HomeScreen(
     model: HomeViewModel,
     onContinue: (Run) -> Unit,
     onOpenSession: (id: String) -> Unit,
+    onOpenHelp: () -> Unit,
     onOpenSessions: () -> Unit,
 ) {
     val language = LocalLocale.current.language
@@ -69,6 +72,7 @@ fun HomeScreen(
                 model.unfinished?.let { ContinueCard(it, onContinue = { onContinue(it) }) }
                 if (suggestions?.supportSuggested == true) {
                     Text(stringResource(Res.string.home_support), style = MaterialTheme.typography.bodyLarge)
+                    OutlinedButton(onClick = onOpenHelp) { Text(stringResource(Res.string.help)) }
                 }
                 if (!hasOnlyUnfinished) {
                     Text(
@@ -94,7 +98,13 @@ fun HomeScreen(
             )
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
-            Column { TextButton(onClick = onOpenSessions) { Text(stringResource(Res.string.home_all_sessions)) } }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = onOpenSessions) { Text(stringResource(Res.string.home_all_sessions)) }
+                // Already further up when support is suggested.
+                if (suggestions?.supportSuggested != true) {
+                    TextButton(onClick = onOpenHelp) { Text(stringResource(Res.string.help)) }
+                }
+            }
         }
     }
 }

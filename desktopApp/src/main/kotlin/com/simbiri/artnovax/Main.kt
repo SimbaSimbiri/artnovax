@@ -1,21 +1,41 @@
 package com.simbiri.artnovax
 
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Notification
+import androidx.compose.ui.window.Tray
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
+import androidx.compose.ui.window.rememberTrayState
 import androidx.compose.ui.window.rememberWindowState
+import com.simbiri.artnovax.reminders.DesktopReminders
+import com.simbiri.artnovax.reminders.reminderTexts
 import java.awt.Dimension
 import javax.imageio.ImageIO
 
 fun main() = application {
-    val services = remember { desktopServices() }
+    val reminders = remember { DesktopReminders() }
+    val services = remember { desktopServices(reminders) }
+    val tray = rememberTrayState()
     val icon = remember {
         val stream = checkNotNull(Thread.currentThread().contextClassLoader.getResourceAsStream("icon.png"))
         BitmapPainter(stream.use(ImageIO::read).toComposeImageBitmap())
+    }
+
+    Tray(icon = icon, state = tray, tooltip = "ArtNovaX")
+
+    LaunchedEffect(Unit) {
+        reminders.due.collect { reminder ->
+            if (reminder.at != DesktopReminders.MISSED) {
+                val texts = reminderTexts(reminder.kind)
+                tray.sendNotification(Notification(texts.title, texts.text))
+            }
+            services.reminders.planAgain()
+        }
     }
 
     Window(

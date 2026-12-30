@@ -31,6 +31,8 @@ import com.simbiri.artnovax.catalog.ui.SessionDetailsScreen
 import com.simbiri.artnovax.catalog.ui.SessionDetailsViewModel
 import com.simbiri.artnovax.catalog.ui.SessionListScreen
 import com.simbiri.artnovax.catalog.ui.SessionListViewModel
+import com.simbiri.artnovax.help.HelpScreen
+import com.simbiri.artnovax.help.HelpViewModel
 import com.simbiri.artnovax.home.HomeScreen
 import com.simbiri.artnovax.home.HomeViewModel
 import com.simbiri.artnovax.journey.ui.JourneyScreen
@@ -45,6 +47,9 @@ import com.simbiri.artnovax.privacy.DeleteAccountScreen
 import com.simbiri.artnovax.privacy.DeleteAccountViewModel
 import com.simbiri.artnovax.privacy.PrivacyScreen
 import com.simbiri.artnovax.privacy.PrivacyViewModel
+import com.simbiri.artnovax.reminders.ReminderScreen
+import com.simbiri.artnovax.reminders.ReminderSettings
+import com.simbiri.artnovax.reminders.ReminderViewModel
 import com.simbiri.artnovax.theme.ArtNovaXTheme
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -61,7 +66,11 @@ fun App(
         val state by services.accounts.state.collectAsState()
         val scope = rememberCoroutineScope()
 
-        LaunchedEffect(state) { navController.follow(state) }
+        val openHelp = { navController.navigate(Route.Help) { launchSingleTop = true } }
+
+        // Nothing takes the help lines away. The app catches up afterwards.
+        val isHelpOpen = navController.currentBackStackEntryAsState().value?.destination?.hasRoute<Route.Help>() == true
+        LaunchedEffect(state, isHelpOpen) { if (!isHelpOpen) navController.follow(state) }
 
         WithMainNavigation(navController) {
             NavHost(navController, startDestination = Route.Start, modifier = Modifier.fillMaxSize()) {
@@ -73,20 +82,29 @@ fun App(
                     signedOutReason = {
                         (state as? AccountState.SignedOut)?.reason ?: AccountState.SignedOut.Reason.NONE
                     },
+                    onOpenHelp = openHelp,
                 )
-                mainAreas(navController, services)
+                composable<Route.Help> {
+                    HelpScreen(
+                        model = viewModel { HelpViewModel(services.helpLines) },
+                        onBack = { navController.popBackStack() },
+                    )
+                }
+                mainAreas(navController, services, openHelp)
                 composable<Route.Profile> {
                     (state as? AccountState.SignedIn)?.let {
                         ProfileScreen(
                             account = it.account,
+                            onOpenHelp = openHelp,
                             onConfirmEmail = { navController.navigate(Route.ConfirmEmail) },
+                            onOpenReminders = { navController.navigate(Route.Reminders) },
                             onOpenPrivacy = { navController.navigate(Route.Privacy) },
                             onLogOut = { scope.launch { services.accounts.logOut() } },
                         )
                     }
                 }
-                sessionScreens(navController, services)
-                privacyScreens(navController, services)
+                sessionScreens(navController, services, openHelp)
+                settingsScreens(navController, services)
             }
         }
     }
@@ -95,6 +113,7 @@ fun App(
 private fun NavGraphBuilder.mainAreas(
     navController: NavHostController,
     services: AppServices,
+    onOpenHelp: () -> Unit,
 ) {
     composable<Route.Home> {
         HomeScreen(
@@ -103,6 +122,7 @@ private fun NavGraphBuilder.mainAreas(
             },
             onContinue = { navController.navigate(Route.Player(it.session.id)) },
             onOpenSession = { navController.navigate(Route.SessionDetails(it)) },
+            onOpenHelp = onOpenHelp,
             onOpenSessions = { navController.openArea(Route.Sessions) },
         )
     }
@@ -123,6 +143,7 @@ private fun NavGraphBuilder.mainAreas(
 private fun NavGraphBuilder.sessionScreens(
     navController: NavHostController,
     services: AppServices,
+    onOpenHelp: () -> Unit,
 ) {
     composable<Route.SessionDetails> { entry ->
         val id = entry.toRoute<Route.SessionDetails>().id
@@ -136,6 +157,7 @@ private fun NavGraphBuilder.sessionScreens(
         val id = entry.toRoute<Route.Player>().sessionId
         PlayerScreen(
             model = viewModel { PlayerViewModel(services.runs, services.catalog, id) },
+            onOpenHelp = onOpenHelp,
             onClose = { navController.popBackStack() },
         )
     }
@@ -148,7 +170,7 @@ private fun NavGraphBuilder.sessionScreens(
     }
 }
 
-private fun NavGraphBuilder.privacyScreens(
+private fun NavGraphBuilder.settingsScreens(
     navController: NavHostController,
     services: AppServices,
 ) {
@@ -156,6 +178,17 @@ private fun NavGraphBuilder.privacyScreens(
         PrivacyScreen(
             model = viewModel { PrivacyViewModel(services.privacy) },
             onDeleteAccount = { navController.navigate(Route.DeleteAccount) },
+            onBack = { navController.popBackStack() },
+        )
+    }
+    composable<Route.Reminders> {
+        val model = viewModel { ReminderViewModel(services.reminders) }
+        val saved by model.saved.collectAsState()
+        val next by model.next.collectAsState()
+        ReminderScreen(
+            settings = saved?.settings ?: ReminderSettings(),
+            next = next,
+            onChange = model::change,
             onBack = { navController.popBackStack() },
         )
     }

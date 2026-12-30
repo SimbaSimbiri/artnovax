@@ -127,7 +127,13 @@ class ApiClient(
 
     private fun HttpClientConfig<*>.configure() {
         install(ContentNegotiation) {
-            json(Json { ignoreUnknownKeys = true })
+            json(
+                Json {
+                    ignoreUnknownKeys = true
+                    // The server requires values that happen to be the defaults here.
+                    encodeDefaults = true
+                }
+            )
         }
         install(HttpTimeout) {
             connectTimeoutMillis = 15_000

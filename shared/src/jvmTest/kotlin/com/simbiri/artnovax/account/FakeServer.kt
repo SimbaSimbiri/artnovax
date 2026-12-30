@@ -2,6 +2,7 @@ package com.simbiri.artnovax.account
 
 import com.simbiri.artnovax.AppServices
 import com.simbiri.artnovax.Storage
+import com.simbiri.artnovax.reminders.PlannedReminder
 import com.simbiri.artnovax.storage.Vault
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
@@ -22,26 +23,34 @@ import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.time.Instant
 
 /** Behaves like the ArtNovaX server for one user. */
 internal class FakeServer {
-    val requests = mutableListOf<String>()
+    // Several requests may arrive at the same time.
+    val requests: MutableList<String> = CopyOnWriteArrayList()
     var isOffline = false
     var isEmailVerified = true
     var emailTaken = false
     var renewals = 0
+
+    /** What the device was told to remind of, the newest last. */
+    val planned: MutableList<PlannedReminder?> = CopyOnWriteArrayList()
+    var reminders = """{"reminderEnabled":false,"frequency":"DAILY","weeklyDay":"SUNDAY","reminderTime":"19:00","quietFrom":"22:00","quietUntil":"07:00","nudgeEnabled":false,"timeZone":"UTC"}"""
     var isPersonalized = false
     var avoided = """{"avoid":["OTHER"]}"""
     var deletionPlan = """{"canDelete":true,"blockingCommunities":[],"deletedCommunities":[],"authoredContentKept":0}"""
     var supportSuggested = false
+    var helpLines = "[]"
     var reasons = """[{"code":"SUPPORTS_GOAL","goal":"GROUNDING"},{"code":"A_NEW_REASON","goal":null}]"""
 
     /** Every version of a run that arrived, with its ID. */
-    val runs = mutableListOf<Pair<String, String>>()
+    val runs: MutableList<Pair<String, String>> = CopyOnWriteArrayList()
 
     /** What the history consists of, by ID. */
-    val storedRuns = mutableMapOf<String, Pair<Instant, String>>()
+    val storedRuns: MutableMap<String, Pair<Instant, String>> = ConcurrentHashMap()
     var sessions = listOf(FakeSession("1", "Grounding Through Color", listOf("GROUNDING", "STRESS_RELIEF")))
 
     /** The tokens end in a number that grows with every renewal. */
@@ -94,6 +103,7 @@ internal class FakeServer {
             }
             in sessions.map { "/therapy-sessions/${it.id}" } ->
                 json(sessions.first { path.endsWith("/${it.id}") }.details)
+            "/crisis-resources" -> json(helpLines)
             "/me/recommendations" -> ifSignedIn(request) {
                 json(
                     """{"recommenderVersion":"rules-1","personalized":false,"supportSuggested":$supportSuggested,"recommendations":""" +
@@ -131,6 +141,16 @@ internal class FakeServer {
                 if (request.method == HttpMethod.Put) avoided = body
                 json(avoided)
             }
+            "/me/reminders" -> ifSignedIn(request) {
+                if (request.method == HttpMethod.Put) {
+                    val isComplete = listOf(
+                        "reminderEnabled", "frequency", "reminderTime", "quietFrom", "quietUntil", "nudgeEnabled", "timeZone",
+                    ).all { "\"$it\"" in body }
+                    if (!isComplete) return@ifSignedIn error(400, "INVALID_REQUEST", "Something is missing.")
+                    reminders = body
+                }
+                json("""{"settings":$reminders,"nextReminderAt":null,"nextNudgeAt":null}""")
+            }
             "/me/export" -> ifSignedIn(request) { json("""{"profile":{"firstName":"Ada"},"therapyRuns":[]}""") }
             "/me/deletion" -> ifSignedIn(request) {
                 when {
@@ -165,7 +185,7 @@ internal class FakeServer {
     private var expired = 0
 
     fun services(store: SessionStore = MemorySessionStore(), folder: String? = null) =
-        AppServices(engine, store, folder?.let { Storage(it, FakeVault) })
+        AppServices(engine, store, folder?.let { Storage(it, FakeVault) }, planned::add)
 
     private fun MockRequestHandleScope.ifSignedIn(
         request: HttpRequestData,

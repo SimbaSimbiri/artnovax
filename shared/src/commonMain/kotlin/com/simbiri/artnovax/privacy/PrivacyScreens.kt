@@ -143,7 +143,7 @@ private fun Section(
 
 /** The whole row reacts, not only the small switch. */
 @Composable
-private fun Choice(
+internal fun Choice(
     text: StringResource,
     isChosen: Boolean,
     role: Role,
