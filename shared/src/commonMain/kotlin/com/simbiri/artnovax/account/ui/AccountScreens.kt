@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.simbiri.artnovax.account.Account
 import com.simbiri.artnovax.account.AccountRules
 import com.simbiri.artnovax.account.AccountState.SignedOut
+import com.simbiri.artnovax.privacy.PolicyLink
 import com.simbiri.artnovax.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -170,6 +171,7 @@ fun SignUpScreen(
             Checkbox(checked = model.emailOptIn, onCheckedChange = null)
             Text(stringResource(Res.string.email_opt_in), style = MaterialTheme.typography.bodyMedium)
         }
+        PolicyLink()
         FormMessage(model.error)
         SubmitButton(Res.string.sign_up, model.isBusy, onClick = { model.signUp() })
     }

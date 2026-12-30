@@ -88,6 +88,7 @@ fun PrivacyScreen(
         }
 
         HorizontalDivider()
+        PolicyLink()
         TextButton(onClick = onDeleteAccount) {
             Text(stringResource(Res.string.delete_account), color = MaterialTheme.colorScheme.error)
         }

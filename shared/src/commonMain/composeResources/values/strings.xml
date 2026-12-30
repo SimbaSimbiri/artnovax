@@ -245,6 +245,7 @@
     <string name="reason_goal">Can support %1$s</string>
 
     <string name="privacy">Privacy and data</string>
+    <string name="privacy_policy">How we protect your data</string>
     <string name="privacy_not_saved">We could not save your last change. Please try again.</string>
     <string name="privacy_suggestions">Suggestions</string>
     <string name="privacy_personalize">Use my past sessions and moods</string>
