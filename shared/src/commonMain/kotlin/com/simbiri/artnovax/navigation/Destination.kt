@@ -48,6 +48,21 @@ sealed interface Route {
     @Serializable
     data class PastRun(val id: String) : Route
 
+    /** Sessions that the user creates or reviews. */
+    @Serializable
+    data object Editor : Route
+
+    @Serializable
+    data class EditorSession(val id: String) : Route
+
+    /** A new session when [id] is null. */
+    @Serializable
+    data class EditorInfo(val id: String? = null) : Route
+
+    /** A new step when [stepId] is null. */
+    @Serializable
+    data class EditorStep(val sessionId: String, val stepId: String? = null) : Route
+
     @Serializable
     data object Privacy : Route
 

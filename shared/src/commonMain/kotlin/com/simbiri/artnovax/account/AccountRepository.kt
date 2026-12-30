@@ -224,5 +224,5 @@ class AccountRepository(
         mutableState.value = AccountState.SignedOut(reason)
     }
 
-    private fun CurrentUserDto.toAccount() = Account(id, emailAddress, accountName, firstName, emailVerified)
+    private fun CurrentUserDto.toAccount() = Account(id, emailAddress, accountName, firstName, emailVerified, userType)
 }

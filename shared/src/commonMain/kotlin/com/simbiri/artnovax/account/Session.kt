@@ -11,6 +11,8 @@ data class Account(
     val firstName: String? = null,
     /** Null until the server has told. */
     val isEmailVerified: Boolean? = null,
+    /** Decides whether the user may create sessions, for example "PSYCHOLOGIST". */
+    val userType: String? = null,
 )
 
 /** Everything needed to stay signed in. */

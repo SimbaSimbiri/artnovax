@@ -246,6 +246,8 @@ fun ResetPasswordScreen(
 fun ProfileScreen(
     account: Account,
     onOpenHelp: () -> Unit,
+    /** Null for everyone who only uses sessions. */
+    onOpenEditor: (() -> Unit)?,
     onConfirmEmail: () -> Unit,
     onOpenReminders: () -> Unit,
     onOpenPrivacy: () -> Unit,
@@ -259,6 +261,9 @@ fun ProfileScreen(
             Button(onClick = onConfirmEmail) { Text(stringResource(Res.string.confirm_email)) }
         }
         OutlinedButton(onClick = onOpenHelp) { Text(stringResource(Res.string.help)) }
+        if (onOpenEditor != null) {
+            OutlinedButton(onClick = onOpenEditor) { Text(stringResource(Res.string.editor)) }
+        }
         OutlinedButton(onClick = onOpenReminders) { Text(stringResource(Res.string.reminders)) }
         OutlinedButton(onClick = onOpenPrivacy) { Text(stringResource(Res.string.privacy)) }
         OutlinedButton(onClick = onLogOut) { Text(stringResource(Res.string.log_out)) }
