@@ -2,9 +2,12 @@ package com.simbiri.artnovax.account
 
 import com.simbiri.artnovax.network.ApiClient
 import com.simbiri.artnovax.network.ApiResult
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 /** What a new user enters. */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class SignUp(
     val accountName: String,
@@ -15,6 +18,9 @@ data class SignUp(
     /** As in 2001-12-31. */
     val birthDate: String,
     val emailOptIn: Boolean,
+    /** For staff. Left out for everyone else. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val invitationCode: String? = null,
 ) {
     /** Keeps the password out of logs. */
     override fun toString() = "SignUp"

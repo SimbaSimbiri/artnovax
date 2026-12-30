@@ -14,6 +14,7 @@ import com.simbiri.artnovax.resources.Res
 import com.simbiri.artnovax.resources.error_code
 import com.simbiri.artnovax.resources.error_code_requests
 import com.simbiri.artnovax.resources.error_email_taken
+import com.simbiri.artnovax.resources.error_invitation
 import com.simbiri.artnovax.resources.error_login
 import com.simbiri.artnovax.resources.error_name_taken
 
@@ -45,6 +46,10 @@ class SignUpViewModel(
 
     /** Digits only, in the order day, month, year. */
     val birthDate = TextFieldState()
+
+    /** Only counts when [hasInvitation]. */
+    val invitationCode = TextFieldState()
+    var hasInvitation by mutableStateOf(false)
     var emailOptIn by mutableStateOf(false)
 
     /** The account exists, but logging in failed, for example offline. */
@@ -55,11 +60,14 @@ class SignUpViewModel(
     val isPasswordValid get() = AccountRules.isPassword(password.string)
     val isAccountNameValid get() = AccountRules.isAccountName(accountName.string)
     val isBirthDateValid get() = AccountRules.birthDateOf(birthDate.string) != null
-    val hasOtherAge get() = AccountRules.birthDateOf(birthDate.string)?.let { !AccountRules.hasAgeToJoin(it) } == true
+    val hasOtherAge
+        get() = AccountRules.birthDateOf(birthDate.string)
+            ?.let { !AccountRules.hasAgeToJoin(it, isStaff = hasInvitation) } == true
+    val isInvitationValid get() = !hasInvitation || AccountRules.isCode(invitationCode.string)
 
     private val isValid
         get() = isEmailValid && isPasswordValid && isAccountNameValid && isBirthDateValid && !hasOtherAge &&
-            firstName.text.isNotBlank() && lastName.text.isNotBlank()
+            isInvitationValid && firstName.text.isNotBlank() && lastName.text.isNotBlank()
 
     fun signUp() = send(isValid) {
         val form = SignUp(
@@ -70,9 +78,11 @@ class SignUpViewModel(
             lastName = lastName.trimmed,
             birthDate = AccountRules.birthDateOf(birthDate.string).toString(),
             emailOptIn = emailOptIn,
+            invitationCode = invitationCode.string.takeIf { hasInvitation },
         )
         val isCreated = accounts.signUp(form).isSuccessOrShown {
             when {
+                it.code == "VALIDATION_ERROR" && "invitation" in it.message -> Res.string.error_invitation
                 it.code != "DUPLICATE_RESOURCE" -> null
                 "account name" in it.message -> Res.string.error_name_taken
                 else -> Res.string.error_email_taken

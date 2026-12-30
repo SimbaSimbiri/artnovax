@@ -13,6 +13,7 @@ import com.simbiri.artnovax.privacy.PrivacyRepository
 import com.simbiri.artnovax.reminders.ReminderRepository
 import com.simbiri.artnovax.reminders.ReminderScheduler
 import com.simbiri.artnovax.storage.Vault
+import com.simbiri.artnovax.team.TeamRepository
 import io.ktor.client.engine.HttpClientEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -40,6 +41,7 @@ class AppServices(
     val accounts = AccountRepository(client, sessionStore, scope)
     val catalog = CatalogRepository(client, storage?.folder)
     val editor = EditorRepository(client, accounts)
+    val team = TeamRepository(client, accounts)
     val helpLines = HelpLineRepository(client, storage?.folder)
     val runs = RunRepository(client, accounts, storage, scope)
     val journey = JourneyRepository(client, accounts, runs)
