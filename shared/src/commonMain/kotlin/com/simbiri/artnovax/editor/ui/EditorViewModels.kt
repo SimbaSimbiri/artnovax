@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.simbiri.artnovax.account.ui.FormViewModel
+import com.simbiri.artnovax.breathing.BreathingGuide
 import com.simbiri.artnovax.catalog.Activity
 import com.simbiri.artnovax.catalog.Caution
 import com.simbiri.artnovax.catalog.Goal
@@ -246,6 +247,10 @@ class StepViewModel(
         private set
     var isSkippable by mutableStateOf(false)
 
+    /** Kept while the user looks at other activities. */
+    var breathing by mutableStateOf(BreathingGuide.CALM)
+    val isBreathing get() = activity == Activity.BREATHING.name
+
     private var loaded = StepContent("", "", "", "", activity, 0)
     private var position = 0
 
@@ -266,6 +271,7 @@ class StepViewModel(
             isSkippable = isSkippable,
             // An incomplete link counts as a change too.
             videoUrl = videoLink.value.ifEmpty { null }?.let { YouTubeVideo.of(it)?.address ?: it },
+            breathing = breathing.takeIf { isBreathing },
         )
 
     /** Keeps durations such as 90 seconds unless the user changes them. */
@@ -301,6 +307,7 @@ class StepViewModel(
                 minutes.setTextAndPlaceCursorAtEnd(minutesOf(loaded))
                 videoLink.setTextAndPlaceCursorAtEnd(loaded.videoUrl.orEmpty())
                 activity = loaded.modality
+                loaded.breathing?.let { breathing = it }
                 isSkippable = loaded.isSkippable
             }
             startEditing()

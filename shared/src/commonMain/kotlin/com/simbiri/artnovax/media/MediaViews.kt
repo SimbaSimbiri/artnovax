@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -39,7 +37,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.simbiri.artnovax.account.ui.FormMessage
@@ -53,15 +50,39 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.io.buffered
-import kotlinx.io.files.Path
-import kotlinx.io.files.SystemFileSystem
-import kotlinx.io.readByteArray
 import org.jetbrains.compose.resources.decodeToImageBitmap
 import org.jetbrains.compose.resources.stringResource
 
 /** Null where nothing can be loaded, for example in tests of single screens. */
 val LocalMedia = staticCompositionLocalOf<MediaRepository?> { null }
+
+/** A file in the form in which it is shown. The value is null until it is there. */
+internal class Loaded<T>(
+    val value: T?,
+    val loading: Loading,
+    val retry: () -> Unit,
+)
+
+/** Null where nothing can be loaded. */
+@Composable
+internal fun <T : Any> rememberLoaded(
+    owner: MediaOwner,
+    file: MediaFile,
+    read: suspend (path: String) -> T?,
+): Loaded<T>? {
+    val media = LocalMedia.current ?: return null
+    var value by remember(file.sha256) { mutableStateOf<T?>(null) }
+    var loading by remember(file.sha256) { mutableStateOf(Loading.RUNNING) }
+    var attempt by remember(file.sha256) { mutableIntStateOf(0) }
+
+    LaunchedEffect(file.sha256, attempt) {
+        loading = Loading.RUNNING
+        val result = media.load(owner, file)
+        if (result is ApiResult.Success) value = read(result.data)
+        loading = if (result is ApiResult.Success && value == null) Loading.FAILED else result.toLoading()
+    }
+    return Loaded(value, loading, retry = { attempt++ })
+}
 
 @Composable
 fun MediaPicture(
@@ -70,20 +91,10 @@ fun MediaPicture(
     modifier: Modifier = Modifier,
     maxHeight: Dp = 320.dp,
 ) {
-    val media = LocalMedia.current ?: return
-    var picture by remember(file.sha256) { mutableStateOf<ImageBitmap?>(null) }
-    var loading by remember(file.sha256) { mutableStateOf(Loading.RUNNING) }
-    var attempt by remember(file.sha256) { mutableIntStateOf(0) }
-
-    LaunchedEffect(file.sha256, attempt) {
-        loading = Loading.RUNNING
-        val result = media.load(owner, file)
-        if (result is ApiResult.Success) picture = readPicture(result.data)
-        loading = if (result is ApiResult.Success && picture == null) Loading.FAILED else result.toLoading()
-    }
+    val loaded = rememberLoaded(owner, file, ::readPicture) ?: return
 
     Box(modifier.fillMaxWidth().heightIn(max = maxHeight), contentAlignment = Alignment.Center) {
-        val shown = picture
+        val shown = loaded.value
         when {
             shown != null -> Image(
                 bitmap = shown,
@@ -91,12 +102,11 @@ fun MediaPicture(
                 modifier = Modifier.clip(MaterialTheme.shapes.medium),
                 contentScale = ContentScale.Fit,
             )
-            loading == Loading.RUNNING -> CircularProgressIndicator(Modifier.padding(24.dp))
+            loaded.loading == Loading.RUNNING -> CircularProgressIndicator(Modifier.padding(24.dp))
             else -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 // The words help while the picture is missing.
                 file.altText?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-                FormMessage(if (loading == Loading.OFFLINE) Res.string.error_offline else Res.string.media_failed)
-                TextButton(onClick = { attempt++ }) { Text(stringResource(Res.string.try_again)) }
+                LoadingFailed(loaded)
             }
         }
     }
@@ -208,40 +218,14 @@ fun AudioControl(
     }
 }
 
-/** Pictures and recordings of a step. With [isCompact] pictures open in front, which leaves room for drawing. */
+/** Pictures and recordings of a step. */
 @Composable
 fun StepMedia(
     owner: MediaOwner,
     files: List<MediaFile>,
-    isCompact: Boolean = false,
 ) {
-    files.filter { it.isPicture }.forEach { picture ->
-        if (isCompact) PictureButton(owner, picture) else MediaPicture(owner, picture)
-    }
+    files.filter { it.isPicture }.forEach { MediaPicture(owner, it) }
     files.filter { it.isAudio }.forEach { AudioControl(owner, it) }
-}
-
-@Composable
-private fun PictureButton(
-    owner: MediaOwner,
-    picture: MediaFile,
-) {
-    var isOpen by rememberSaveable(picture.sha256) { mutableStateOf(false) }
-
-    OutlinedButton(onClick = { isOpen = true }) { Text(stringResource(Res.string.picture_show)) }
-    if (isOpen) {
-        Dialog(onDismissRequest = { isOpen = false }) {
-            Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {
-                Column(
-                    modifier = Modifier.padding(16.dp).verticalScroll(rememberScrollState()),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    MediaPicture(owner, picture, maxHeight = 560.dp)
-                    TextButton(onClick = { isOpen = false }) { Text(stringResource(Res.string.close)) }
-                }
-            }
-        }
-    }
 }
 
 /** Offers to load everything before the user goes offline. */
@@ -284,16 +268,9 @@ fun KeepOffline(
     }
 }
 
-private suspend fun readPicture(
+internal suspend fun readPicture(
     path: String,
-): ImageBitmap? = withContext(Dispatchers.Default) {
-    try {
-        SystemFileSystem.source(Path(path)).buffered().use { it.readByteArray() }.decodeToImageBitmap()
-    } catch (_: Exception) {
-        // Damaged, or a format that this device does not know.
-        null
-    }
-}
+): ImageBitmap? = readFile(path) { it.decodeToImageBitmap() }
 
 /** At least 0.1, because "0 MB" would look like a mistake. */
 internal fun sizeText(

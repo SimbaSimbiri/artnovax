@@ -8,11 +8,11 @@ import androidx.lifecycle.viewModelScope
 import com.simbiri.artnovax.catalog.SessionStep
 import com.simbiri.artnovax.catalog.ui.Loading
 import com.simbiri.artnovax.catalog.ui.toLoading
-import com.simbiri.artnovax.drawing.Stroke
 import com.simbiri.artnovax.journey.Journey
 import com.simbiri.artnovax.journey.JourneyRepository
 import com.simbiri.artnovax.journey.PastRun
 import com.simbiri.artnovax.network.ApiResult
+import com.simbiri.artnovax.player.Drawing
 import com.simbiri.artnovax.player.Run
 import com.simbiri.artnovax.player.RunRepository
 import com.simbiri.artnovax.player.ui.isDrawn
@@ -59,7 +59,7 @@ class PastRunViewModel(
     /** What only this device has. */
     var local by mutableStateOf<Run?>(null)
         private set
-    var drawings by mutableStateOf<List<Pair<SessionStep, List<Stroke>>>>(emptyList())
+    var drawings by mutableStateOf<List<Pair<SessionStep, Drawing>>>(emptyList())
         private set
     var isDeleting by mutableStateOf(false)
         private set
@@ -72,7 +72,7 @@ class PastRunViewModel(
             val own = journeys.localRun(id) ?: return@launch
             local = own
             drawings = own.session.steps.filter { it.activity.isDrawn }
-                .map { it to runs.drawing(own, it.id)?.visibleStrokes.orEmpty() }.filter { (_, strokes) -> strokes.isNotEmpty() }
+                .mapNotNull { step -> runs.drawing(own, step.id)?.let { step to it } }.filter { (_, drawing) -> drawing.visibleStrokes.isNotEmpty() }
         }
     }
 

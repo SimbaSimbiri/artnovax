@@ -164,6 +164,35 @@ class MediaTest {
     }
 
     @Test
+    fun `a photo becomes an outline that users paint in`() {
+        server.userType = "PSYCHOLOGIST"
+        val draft = server.editor.session("Quiet lines", steps = 1)
+        runApp {
+            press("Me"); press("Create sessions"); press("Quiet lines", isExact = false)
+            press("Add an outline")
+            chosen = folder.resolve("a.png").apply { writeBytes(picture(400, 200, EncodedImageFormat.PNG)) }
+            press("Choose a file")
+            waitForText("Ready: 0.1 MB")
+            waitForText("How many lines?")
+            type("What can be seen?", "A calm lake")
+            press("Upload")
+            waitForText("Replace the outline")
+            waitForText("Replace the picture")
+        }
+        val assets = server.editor.sessions.single().steps.single().assets
+        assertEquals(mapOf("OUTLINE" to "image/png", "PRIMARY_MEDIA" to "image/jpeg"), assets.associate { it.role to it.mimeType })
+        assertEquals(setOf<String?>("A calm lake"), assets.map { it.altText }.toSet())
+
+        server.sessions = listOf(FakeSession(draft.id, "Quiet lines", listOf("FOCUS"), steps = listOf("PAINTING"), stepMedia = assets))
+        runApp {
+            press("Sessions"); press("Quiet lines", isExact = false)
+            press("Start"); press("Begin")
+            waitForPicture("Drawing area. A calm lake")
+            waitForPicture("A calm lake")
+        }
+    }
+
+    @Test
     fun `a session with media works offline once it was kept`() {
         val cover = server.storage.put(picture(200, 100, EncodedImageFormat.JPEG), "image/jpeg", altText = "A lake")
         val example = server.storage.put(picture(100, 100, EncodedImageFormat.JPEG), "image/jpeg", altText = "A spiral")
@@ -190,10 +219,13 @@ class MediaTest {
             // Computers without speakers cannot play anything.
             waitUntil(timeoutMillis = 20_000) { has(hasText("Stop for now")) || has(hasText("This device cannot play the recording.")) }
 
+            // It floats over the page from the start.
             press("Next")
+            waitForPicture("A spiral")
+            onNode(hasContentDescription("Hide the picture")).performClick()
+            waitUntil { !has(hasContentDescription("A spiral")) }
             press("Show the picture")
             waitForPicture("A spiral")
-            press("Close")
         }
     }
 

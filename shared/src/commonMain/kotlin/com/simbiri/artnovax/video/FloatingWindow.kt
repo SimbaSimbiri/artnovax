@@ -38,11 +38,25 @@ import com.simbiri.artnovax.resources.video_hide
 import com.simbiri.artnovax.resources.video_larger
 import com.simbiri.artnovax.resources.video_resize
 import com.simbiri.artnovax.resources.video_smaller
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
 
+/** What fits into a window. The [ratio] is that of width to height. */
+class WindowShape(
+    val ratio: Float,
+    val minWidth: Float,
+
+    /** How much of the available width it takes at first. */
+    val firstShare: Float,
+) {
+    companion object {
+        val VIDEO = WindowShape(WindowPlace.RATIO, WindowPlace.MIN_WIDTH, firstShare = 0.6f)
+    }
+}
+
 /**
- * Where a video floats and how wide it is, in dp. May not fit any more after
+ * Where a video or picture floats and how wide it is, in dp. May not fit any more after
  * turning the screen, so [placeIn] is asked before showing it.
  */
 class WindowPlace(
@@ -65,14 +79,15 @@ class WindowPlace(
     fun placeIn(
         areaWidth: Float,
         areaHeight: Float,
+        shape: WindowShape = WindowShape.VIDEO,
     ): Place {
-        val largest = minOf(areaWidth, (areaHeight - BAR_HEIGHT) * RATIO).coerceAtLeast(1f)
-        val smallest = minOf(MIN_WIDTH, largest)
-        val width = (if (width == 0f) areaWidth * FIRST_SHARE else width).coerceIn(smallest, largest)
+        val largest = minOf(areaWidth, (areaHeight - BAR_HEIGHT) * shape.ratio).coerceAtLeast(1f)
+        val smallest = minOf(shape.minWidth, largest)
+        val width = (if (width == 0f) areaWidth * shape.firstShare else width).coerceIn(smallest, largest)
 
         return Place(
             left = left.coerceIn(0f, areaWidth - width),
-            top = top.coerceIn(0f, (areaHeight - BAR_HEIGHT - width / RATIO).coerceAtLeast(0f)),
+            top = top.coerceIn(0f, (areaHeight - BAR_HEIGHT - width / shape.ratio).coerceAtLeast(0f)),
             width = width,
         )
     }
@@ -104,22 +119,33 @@ class WindowPlace(
 
         /** YouTube does not allow players less than 200 high. */
         const val MIN_WIDTH = 200f * RATIO
-        private const val FIRST_SHARE = 0.6f
     }
 }
 
 /**
- * Lets the user keep a video in sight while drawing around it. The bar moves
- * it. Everything is below the video, because YouTube allows nothing on top.
+ * Lets the user keep something in sight while drawing around it. The bar moves
+ * it, and with [isMovedByContent] everything else does too. All buttons are
+ * below, because YouTube allows nothing on top of a video.
  */
 @Composable
 internal fun FloatingWindow(
     place: WindowPlace,
     onClose: () -> Unit,
-    video: @Composable (Modifier) -> Unit,
+    shape: WindowShape = WindowShape.VIDEO,
+    closeLabel: StringResource = Res.string.video_hide,
+    resizeLabel: StringResource = Res.string.video_resize,
+    isMovedByContent: Boolean = false,
+    content: @Composable (Modifier) -> Unit,
 ) = BoxWithConstraints(Modifier.fillMaxSize()) {
-    val visible = place.placeIn(maxWidth.value, maxHeight.value)
+    val visible = place.placeIn(maxWidth.value, maxHeight.value, shape)
     val current by rememberUpdatedState(visible)
+    val currentShape by rememberUpdatedState(shape)
+    val moving = Modifier.pointerInput(place) {
+        detectDragGestures { change, drag ->
+            change.consume()
+            place.moveBy(current, drag.x.toDp().value, drag.y.toDp().value)
+        }
+    }
 
     Surface(
         modifier = Modifier.offset(visible.left.dp, visible.top.dp).width(visible.width.dp),
@@ -128,32 +154,33 @@ internal fun FloatingWindow(
         shadowElevation = 6.dp,
     ) {
         Column {
-            video(Modifier.fillMaxWidth().height((visible.width / WindowPlace.RATIO).dp))
+            val size = Modifier.fillMaxWidth().height((visible.width / shape.ratio).dp)
+            content(if (isMovedByContent) size.then(moving) else size)
             Row(
-                modifier = Modifier.fillMaxWidth().height(WindowPlace.BAR_HEIGHT.dp).pointerInput(place) {
-                    detectDragGestures { change, drag ->
-                        change.consume()
-                        place.moveBy(current, drag.x.toDp().value, drag.y.toDp().value)
-                    }
-                },
+                modifier = Modifier.fillMaxWidth().height(WindowPlace.BAR_HEIGHT.dp).then(moving),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = onClose) {
-                    Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.video_hide))
+                    Icon(Icons.Outlined.Close, contentDescription = stringResource(closeLabel))
                 }
-                TextButton(onClick = { place.resizeTo(visible, visible.width / WindowPlace.STEP) }) {
-                    Text(stringResource(Res.string.video_smaller))
+                // Small windows only have room for signs. The smallest needs no button to shrink.
+                val hasWords = visible.width >= WORDS_WIDTH
+                if (visible.width >= SIGNS_WIDTH) {
+                    SizeButton(Res.string.video_smaller, "−", hasWords) {
+                        place.resizeTo(visible, visible.width / WindowPlace.STEP)
+                    }
                 }
-                TextButton(onClick = { place.resizeTo(visible, visible.width * WindowPlace.STEP) }) {
-                    Text(stringResource(Res.string.video_larger))
+                SizeButton(Res.string.video_larger, "+", hasWords) {
+                    place.resizeTo(visible, visible.width * WindowPlace.STEP)
                 }
                 Spacer(Modifier.weight(1f))
                 Corner(
+                    resizeLabel,
                     Modifier.pointerInput(place) {
                         detectDragGestures { change, drag ->
                             change.consume()
                             // Follows whichever direction the finger moves more.
-                            val byHeight = drag.y * WindowPlace.RATIO
+                            val byHeight = drag.y * currentShape.ratio
                             val growth = if (abs(drag.x) > abs(byHeight)) drag.x else byHeight
                             place.resizeTo(current, current.width + growth.toDp().value)
                         }
@@ -165,10 +192,28 @@ internal fun FloatingWindow(
 }
 
 @Composable
+private fun SizeButton(
+    label: StringResource,
+    sign: String,
+    hasWords: Boolean,
+    onClick: () -> Unit,
+) {
+    val name = stringResource(label)
+    if (hasWords) {
+        TextButton(onClick) { Text(name) }
+    } else {
+        IconButton(onClick, Modifier.semantics { contentDescription = name }) {
+            Text(sign, style = MaterialTheme.typography.titleLarge)
+        }
+    }
+}
+
+@Composable
 private fun Corner(
+    label: StringResource,
     modifier: Modifier,
 ) {
-    val description = stringResource(Res.string.video_resize)
+    val description = stringResource(label)
     val color = LocalContentColor.current
 
     Canvas(modifier.size(48.dp).semantics { contentDescription = description }) {
@@ -178,3 +223,7 @@ private fun Corner(
         }
     }
 }
+
+/** In dp. The longest words need this much beside the other buttons. */
+private const val WORDS_WIDTH = 300f
+private const val SIGNS_WIDTH = 192f

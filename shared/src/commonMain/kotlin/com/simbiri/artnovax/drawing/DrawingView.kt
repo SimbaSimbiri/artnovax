@@ -10,7 +10,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 
@@ -20,8 +22,21 @@ fun DrawingView(
     strokes: List<Stroke>,
     description: String,
     modifier: Modifier = Modifier,
+    /** What the strokes were painted in, on a [page] of this size. */
+    outline: Outline? = null,
+    page: Size? = null,
 ) {
-    val area = remember(strokes) { areaOf(strokes) } ?: return
+    val outlinePage = page?.takeIf { outline != null }?.let { Rect(Offset.Zero, it) }
+    val area = remember(strokes, outline, page) {
+        val drawn = areaOf(strokes) ?: return@remember null
+        val lines = outlinePage?.let { outline?.areaOn(it) } ?: return@remember drawn
+        Rect(
+            left = minOf(drawn.left, lines.left),
+            top = minOf(drawn.top, lines.top),
+            right = maxOf(drawn.right, lines.right),
+            bottom = maxOf(drawn.bottom, lines.bottom),
+        )
+    } ?: return
     val renderer = remember { StrokeRenderer() }
 
     Box(
@@ -33,13 +48,19 @@ fun DrawingView(
             .semantics { contentDescription = description }
             .drawBehind {
                 val scale = minOf(size.width / area.width, size.height / area.height)
+                val left = (size.width - area.width * scale) / 2
+                val top = (size.height - area.height * scale) / 2
                 val canvas = drawContext.canvas
                 canvas.save()
-                canvas.translate((size.width - area.width * scale) / 2, (size.height - area.height * scale) / 2)
+                canvas.translate(left, top)
                 canvas.scale(scale, scale)
                 canvas.translate(-area.left, -area.top)
                 renderer.drawLayers(canvas, strokes, area)
                 canvas.restore()
+                if (outlinePage != null) {
+                    val corner = Offset(left - area.left * scale, top - area.top * scale)
+                    outline?.draw(this, Rect(corner, outlinePage.size * scale))
+                }
             },
     )
 }

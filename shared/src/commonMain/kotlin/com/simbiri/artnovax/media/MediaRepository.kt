@@ -88,12 +88,14 @@ class MediaRepository(
         media: NewMedia,
         altText: String?,
         transcript: String?,
+        isOutline: Boolean = false,
     ): ApiResult<Unit> {
         val hash = withContext(Dispatchers.Default) { sha256Of(media.bytes) }
         val description = FileDto(
             therapyModuleId = stepId,
             role = when {
                 stepId == null -> "SESSION_COVER"
+                isOutline -> MediaFile.OUTLINE
                 media.isPicture -> "PRIMARY_MEDIA"
                 else -> "BACKGROUND_AUDIO"
             },

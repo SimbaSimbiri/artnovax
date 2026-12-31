@@ -27,6 +27,8 @@ import androidx.compose.ui.unit.dp
 import com.simbiri.artnovax.account.ui.FormMessage
 import com.simbiri.artnovax.account.ui.FormScreen
 import com.simbiri.artnovax.account.ui.FormText
+import com.simbiri.artnovax.breathing.BreathingAnimation
+import com.simbiri.artnovax.breathing.BreathingGuide
 import com.simbiri.artnovax.catalog.Activity
 import com.simbiri.artnovax.catalog.Caution
 import com.simbiri.artnovax.catalog.Goal
@@ -46,6 +48,7 @@ import com.simbiri.artnovax.media.MediaFile
 import com.simbiri.artnovax.media.MediaKind
 import com.simbiri.artnovax.media.MediaOwner
 import com.simbiri.artnovax.media.StepMedia
+import com.simbiri.artnovax.player.ui.isDrawn
 import com.simbiri.artnovax.resources.*
 import com.simbiri.artnovax.video.StepVideo
 import com.simbiri.artnovax.video.YouTubeVideo
@@ -124,6 +127,7 @@ fun EditorSessionScreen(
     onEditStep: (ManagedStep) -> Unit,
     /** Without a step for the cover. */
     onAddMedia: (step: ManagedStep?, kind: MediaKind) -> Unit,
+    onAddOutline: (ManagedStep) -> Unit,
     onRevised: (newId: String) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -156,7 +160,7 @@ fun EditorSessionScreen(
             Step(index + 1, step) {
                 step.assets.forEach { EditableMedia(owner, it, canEdit, model) }
                 if (canEdit) {
-                    MediaButtons(step, onAdd = { onAddMedia(step, it) })
+                    MediaButtons(step, onAdd = { onAddMedia(step, it) }, onAddOutline = { onAddOutline(step) })
                     StepActions(index, session.steps.lastIndex, step, model, onEdit = { onEditStep(step) })
                 }
             }
@@ -187,7 +191,15 @@ private fun EditableMedia(
     if (file.isAudio && file.transcript == null) SmallText(stringResource(Res.string.media_no_transcript))
     if (canEdit) {
         TextButton(onClick = { asksForRemoval = true }, enabled = !model.isBusy) {
-            Text(stringResource(if (file.isPicture) Res.string.media_remove_picture else Res.string.media_remove_audio))
+            Text(
+                stringResource(
+                    when {
+                        file.isOutline -> Res.string.outline_remove
+                        file.isPicture -> Res.string.media_remove_picture
+                        else -> Res.string.media_remove_audio
+                    }
+                )
+            )
         }
     }
     if (asksForRemoval) {
@@ -205,8 +217,10 @@ private fun EditableMedia(
 private fun MediaButtons(
     step: ManagedStep,
     onAdd: (MediaKind) -> Unit,
+    onAddOutline: () -> Unit,
 ) = FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-    val hasPicture = step.assets.any { it.isPicture }
+    val hasPicture = step.assets.any { it.isPicture && !it.isOutline }
+    val hasOutline = step.assets.any { it.isOutline }
     val hasAudio = step.assets.any { it.isAudio }
 
     TextButton(onClick = { onAdd(MediaKind.PICTURE) }) {
@@ -214,6 +228,12 @@ private fun MediaButtons(
     }
     TextButton(onClick = { onAdd(MediaKind.AUDIO) }) {
         Text(stringResource(if (hasAudio) Res.string.media_other_audio else Res.string.media_add_audio))
+    }
+    if (Activity.entries.find { it.name == step.modality }?.isDrawn == true) {
+        TextButton(onClick = onAddOutline) {
+            Text(stringResource(if (hasOutline) Res.string.outline_replace else Res.string.outline_add))
+        }
+        SmallText(stringResource(Res.string.picture_floats))
     }
 }
 
@@ -260,6 +280,7 @@ private fun Step(
             Text(stringResource(Res.string.step_why, step.whyThisHelps), style = MaterialTheme.typography.bodyMedium)
         }
         if (step.goal.isNotBlank()) SmallText(stringResource(Res.string.editor_goal_is, step.goal))
+        if (step.modality == Activity.BREATHING.name) BreathingAnimation(step.breathing ?: BreathingGuide.CALM, size = 200.dp)
         rememberStepVideoState(step.videoUrl?.let(YouTubeVideo::of))?.let { StepVideo(it) }
         actions()
     }
@@ -398,6 +419,7 @@ private fun textOf(
     Gap.NoDescription -> stringResource(Res.string.gap_description)
     Gap.NoGoal -> stringResource(Res.string.gap_goal)
     Gap.WrongStepCount -> stringResource(Res.string.gap_steps, EditorRules.MIN_STEPS, EditorRules.MAX_STEPS)
+    Gap.NoHoldingCaution -> stringResource(Res.string.gap_holding, stringResource(Res.string.caution_breath_holding))
     Gap.TooLong -> stringResource(Res.string.gap_too_long)
     is Gap.UnfinishedStep -> stringResource(Res.string.gap_step, gap.number)
 }

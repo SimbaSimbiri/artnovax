@@ -17,6 +17,7 @@ import com.simbiri.artnovax.App
 import com.simbiri.artnovax.account.Account
 import com.simbiri.artnovax.account.FakeServer
 import com.simbiri.artnovax.account.MemorySessionStore
+import com.simbiri.artnovax.breathing.BreathingGuide
 import com.simbiri.artnovax.runUiTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -96,6 +97,30 @@ class EditorTest {
         assertEquals(listOf("A_NEW_CAUTION"), saved.contraindications)
         // Not rounded to two minutes.
         assertEquals(90, saved.steps.first().estimatedDurationSeconds)
+    }
+
+    @Test
+    fun `a breathing step gets its own rhythm`() {
+        editor.session("Quiet lines", steps = 1)
+        runApp {
+            openEditor()
+            press("Quiet lines")
+            press("Edit")
+            waitForText("Instructions")
+            press("Breathing")
+            press("Square 4-4-4-4")
+            press("Flower")
+            press("Save")
+            waitForText("• The note “Includes holding your breath”, because a step includes it")
+            assertEquals(BreathingGuide("FLOWER", 4, 4, 4, 4), editor.sessions.single().steps.single().breathing)
+
+            press("Edit")
+            waitForText("Instructions")
+            press("Doodling")
+            press("Save")
+            waitForText("Doodling · 2 min")
+            assertNull(editor.sessions.single().steps.single().breathing)
+        }
     }
 
     @Test
@@ -197,6 +222,8 @@ class EditorTest {
         assertEquals(listOf<Gap>(Gap.WrongStepCount), gaps { copy(modules = modules.take(2)) })
         assertEquals(listOf<Gap>(Gap.TooLong), steps { copy(estimatedDurationSeconds = 3_600) })
         assertEquals(3, steps { copy(estimatedDurationSeconds = 5) }.size)
+        assertEquals(listOf<Gap>(Gap.NoHoldingCaution), steps { copy(modality = "BREATHING", breathing = BreathingGuide.BOX) })
+        assertTrue(steps { copy(modality = "BREATHING", breathing = BreathingGuide.CALM) }.isEmpty())
         assertEquals(3, steps { copy(modality = "GUIDED_VIDEO") }.size)
         assertTrue(steps { copy(modality = "GUIDED_VIDEO", videoUrl = "https://youtu.be/pY0Ldqwmz_Q") }.isEmpty())
         assertNull(Account("a", "b").userType)

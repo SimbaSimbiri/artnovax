@@ -43,6 +43,8 @@ import com.simbiri.artnovax.catalog.ui.SavedCopyNote
 import com.simbiri.artnovax.drawing.DrawingView
 import com.simbiri.artnovax.journey.Journey
 import com.simbiri.artnovax.journey.PastRun
+import com.simbiri.artnovax.media.MediaOwner
+import com.simbiri.artnovax.media.rememberOutline
 import com.simbiri.artnovax.player.Run
 import com.simbiri.artnovax.player.RunStatus
 import com.simbiri.artnovax.player.ui.MOODS
@@ -253,9 +255,16 @@ private fun OnlyOnThisDevice(
         SmallText(stringResource(Res.string.made_elsewhere))
         return
     }
-    model.drawings.forEach { (step, strokes) ->
+    model.drawings.forEach { (step, drawing) ->
         Subtitle(step.title)
-        DrawingView(strokes, description = stringResource(Res.string.drawing_of, step.title))
+        // Without its lines, which may be gone by now, the painting is still worth showing.
+        val outline = rememberOutline(MediaOwner(local.session.id), step.assets.find { it.isOutline })
+        DrawingView(
+            strokes = remember(drawing) { drawing.visibleStrokes },
+            description = stringResource(Res.string.drawing_of, step.title),
+            outline = outline?.value,
+            page = drawing.page,
+        )
     }
     local.session.steps.forEach { step ->
         val text = local.texts[step.id]?.trim().orEmpty()

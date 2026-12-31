@@ -91,6 +91,31 @@ class FloatingWindowTest {
         }
     }
 
+    @Test
+    fun `pictures may be small and keep their shape`() {
+        val tall = WindowShape(ratio = 0.5f, minWidth = 144f, firstShare = 0.35f)
+        val first = WindowPlace().placeIn(1_000f, 800f, tall)
+        assertEquals(350f, first.width)
+        // In the upper right corner.
+        assertEquals(650f to 0f, first.left to first.top)
+        assertEquals(144f, WindowPlace(width = 10f).placeIn(1_000f, 800f, tall).width)
+        assertEquals((800f - WindowPlace.BAR_HEIGHT) / 2, WindowPlace(width = 900f).placeIn(1_000f, 800f, tall).width)
+    }
+
+    @Test
+    fun `a small window can be moved by its content and has signs`() = runUiTest(Size(700f, 1_000f)) {
+        setContent {
+            FloatingWindow(place, {}, WindowShape(1f, 144f, 0.3f), isMovedByContent = true) { Box(it.testTag("video")) }
+        }
+        val before = video()
+        onNodeWithTag("video").performTouchInput { swipe(center, center + Offset(-90f, 60f)) }
+        waitForIdle()
+        assertTrue(video().left < before.left && video().top > before.top)
+        onNodeWithContentDescription("Larger").performClick()
+        waitForIdle()
+        assertTrue(video().width > before.width)
+    }
+
     private fun ComposeUiTest.video() = onNodeWithTag("video").getUnclippedBoundsInRoot()
 
     private fun show(test: ComposeUiTest.() -> Unit) = runUiTest(Size(1_000f, 1_400f)) {

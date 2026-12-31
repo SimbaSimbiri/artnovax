@@ -1,5 +1,6 @@
 package com.simbiri.artnovax.catalog
 
+import com.simbiri.artnovax.breathing.BreathingGuide
 import com.simbiri.artnovax.media.MediaFile
 import com.simbiri.artnovax.video.YouTubeVideo
 import kotlinx.serialization.Serializable
@@ -57,6 +58,7 @@ data class SessionStep(
     val estimatedDurationSeconds: Int,
     val isSkippable: Boolean = false,
     val videoUrl: String? = null,
+    val breathing: BreathingGuide? = null,
     val assets: List<MediaFile> = emptyList(),
 ) {
     val activity: Activity get() = Activity.entries.find { it.name == modality } ?: Activity.OTHER

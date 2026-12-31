@@ -1,7 +1,9 @@
 package com.simbiri.artnovax.editor
 
 import com.simbiri.artnovax.account.Account
+import com.simbiri.artnovax.breathing.BreathingGuide
 import com.simbiri.artnovax.catalog.Activity
+import com.simbiri.artnovax.catalog.Caution
 import com.simbiri.artnovax.catalog.Goal
 import com.simbiri.artnovax.media.MediaFile
 import com.simbiri.artnovax.video.YouTubeVideo
@@ -55,11 +57,13 @@ data class ManagedStep(
     val isSkippable: Boolean = false,
     val isRepeatable: Boolean = true,
     val videoUrl: String? = null,
+    val breathing: BreathingGuide? = null,
     val assets: List<MediaFile> = emptyList(),
 ) {
     val content: StepContent
         get() = StepContent(
             title, goal, instructions, whyThisHelps, modality, estimatedDurationSeconds, isSkippable, isRepeatable, videoUrl,
+            breathing,
         )
 }
 
@@ -91,6 +95,8 @@ data class StepContent(
     val isSkippable: Boolean = false,
     val isRepeatable: Boolean = true,
     val videoUrl: String? = null,
+    /** Null for everything but breathing. */
+    val breathing: BreathingGuide? = null,
 )
 
 /** What keeps a draft from being reviewed. The server has the same rules. */
@@ -102,6 +108,9 @@ sealed interface Gap {
     data object WrongStepCount : Gap
 
     data object TooLong : Gap
+
+    /** Users must know beforehand that a step includes holding their breath. */
+    data object NoHoldingCaution : Gap
 
     data class UnfinishedStep(val number: Int) : Gap
 }
@@ -130,6 +139,8 @@ object EditorRules {
         if (session.goalTags.isEmpty()) add(Gap.NoGoal)
         if (session.steps.size !in MIN_STEPS..MAX_STEPS) add(Gap.WrongStepCount)
         session.steps.forEachIndexed { index, step -> if (!isComplete(step)) add(Gap.UnfinishedStep(index + 1)) }
+        val includesHolding = session.steps.any { it.breathing?.includesHolding == true }
+        if (includesHolding && Caution.BREATH_HOLDING.name !in session.contraindications) add(Gap.NoHoldingCaution)
         // A session that is too short has unfinished steps or too few of them.
         if (seconds > MAX_SESSION_SECONDS) add(Gap.TooLong)
         if (isEmpty() && seconds < MIN_SESSION_SECONDS) add(Gap.UnfinishedStep(1))
