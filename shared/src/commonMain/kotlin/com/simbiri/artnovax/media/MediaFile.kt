@@ -20,8 +20,15 @@ data class MediaFile(
 ) {
     val isPicture: Boolean get() = mediaType == "IMAGE"
 
+    /** Lines for painting, dark on white. */
+    val isOutline: Boolean get() = isPicture && role == OUTLINE
+
     /** Leaves out formats that not every device can play. */
     val isAudio: Boolean get() = mediaType == "AUDIO" && AudioFormat.entries.any { it.mimeType == mimeType }
+
+    companion object {
+        const val OUTLINE = "OUTLINE"
+    }
 }
 
 /** Where a file belongs. Drafts and published sessions have different addresses. */

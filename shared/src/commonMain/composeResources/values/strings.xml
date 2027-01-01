@@ -157,6 +157,7 @@
     <string name="writing_stays_here">What you write here stays on this device.</string>
     <string name="breathe_in">Breathe in</string>
     <string name="breathe_out">Breathe out</string>
+    <string name="breathe_hold">Hold</string>
 
     <string name="drawing_area">Drawing area</string>
     <string name="tool_pencil">Pencil</string>
@@ -347,6 +348,20 @@
     <string name="editor_video">Link to a YouTube video</string>
     <string name="editor_video_hint">Can stay empty. Please watch the whole video first.</string>
     <string name="editor_skippable">Users can skip this step</string>
+    <string name="breathing_rhythm">Breathing rhythm</string>
+    <string name="breathing_hold_full">Hold after breathing in</string>
+    <string name="breathing_hold_empty">Hold after breathing out</string>
+    <string name="breathing_less">%1$s: one second less</string>
+    <string name="breathing_more">%1$s: one second more</string>
+    <string name="breathing_shape">Shape</string>
+    <string name="breathing_hold_note">This includes holding the breath. Say in the instructions that users can breathe without holding, and choose the matching note under “Good to know before you start” of the session.</string>
+    <string name="rhythm_calm">Calm 4-6</string>
+    <string name="rhythm_even">Even 5-5</string>
+    <string name="rhythm_box">Square 4-4-4-4</string>
+    <string name="rhythm_long_out">Long 4-7-8</string>
+    <string name="shape_circle">Circle</string>
+    <string name="shape_square">Square</string>
+    <string name="shape_flower">Flower</string>
     <string name="mistake_title">Please use at least 3 characters.</string>
     <string name="mistake_minutes">Please enter 1 to 60 minutes.</string>
     <string name="mistake_video">Please use a link to one YouTube video.</string>
@@ -355,6 +370,7 @@
     <string name="gap_steps">Between %1$d and %2$d steps</string>
     <string name="gap_step">Step %1$d needs instructions, why it helps, a goal and a duration</string>
     <string name="gap_too_long">All steps together may take 2 hours at most</string>
+    <string name="gap_holding">The note “%1$s”, because a step includes it</string>
     <string name="stage_draft">Draft</string>
     <string name="stage_in_review">In review</string>
     <string name="stage_published">Published</string>
@@ -466,6 +482,8 @@
     <string name="close">Close</string>
     <string name="media_failed">This file could not be loaded.</string>
     <string name="picture_show">Show the picture</string>
+    <string name="picture_hide">Hide the picture</string>
+    <string name="picture_resize">Drag to change the size of the picture</string>
     <string name="audio_play">Listen</string>
     <string name="audio_play_size">Listen (%1$s)</string>
     <string name="audio_pause">Stop for now</string>
@@ -505,6 +523,14 @@
     <string name="media_uploading">Uploading. Please keep the app open.</string>
     <string name="media_described">Description: %1$s</string>
     <string name="media_no_transcript">The words of this recording are missing.</string>
+    <string name="picture_floats">The picture stays in sight while users draw. They can move it, change its size and hide it. An outline lies on the page itself, and users paint in it.</string>
+    <string name="outline">Outline to paint</string>
+    <string name="outline_add">Add an outline</string>
+    <string name="outline_replace">Replace the outline</string>
+    <string name="outline_remove">Remove the outline</string>
+    <string name="outline_text">Choose a photo, a painting or a drawing. The app turns it into lines that users can paint in. Clear shapes in front of a calm background work best.</string>
+    <string name="outline_detail">How many lines?</string>
+    <string name="outline_with_picture">Also show the original picture while users paint</string>
     <string name="mistake_no_file">Please choose a file.</string>
     <string name="mistake_picture">This file is not a picture, or it is too large.</string>
     <string name="mistake_audio">Please choose an MP3 or M4A file of up to 50 MB.</string>

@@ -78,7 +78,8 @@ enum class LineWidth(
  *
  * In wide windows [header], tools and [footer] are beside the page, because
  * height is what a drawing lacks there. Otherwise they are above and below.
- * The [overlay] covers the page, and may leave most of it free.
+ * The [overlay] covers the page, and may leave most of it free. An [outline]
+ * is part of the page.
  */
 @Composable
 fun DrawingBoard(
@@ -87,6 +88,7 @@ fun DrawingBoard(
     header: @Composable () -> Unit = {},
     footer: @Composable () -> Unit = {},
     overlay: @Composable () -> Unit = {},
+    outline: Outline? = null,
 ) {
     var pen by rememberSaveable { mutableStateOf(availablePens.first()) }
 
@@ -113,7 +115,7 @@ fun DrawingBoard(
                     }
                     footer()
                 }
-                Page(state, pen, Modifier.weight(1f).fillMaxHeight().padding(bottom = 12.dp), overlay)
+                Page(state, pen, Modifier.weight(1f).fillMaxHeight().padding(bottom = 12.dp), outline, overlay)
             }
         } else {
             Column(Modifier.fillMaxSize()) {
@@ -128,7 +130,7 @@ fun DrawingBoard(
                     OpacityMenu(state)
                     LayerMenu(state)
                 }
-                Page(state, pen, Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp), overlay)
+                Page(state, pen, Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp), outline, overlay)
                 footer()
             }
         }
@@ -140,9 +142,11 @@ private fun Page(
     state: DrawingState,
     pen: Pen,
     modifier: Modifier,
+    outline: Outline?,
     overlay: @Composable () -> Unit,
 ) = Box(modifier) {
-    val description = stringResource(Res.string.drawing_area)
+    val area = stringResource(Res.string.drawing_area)
+    val description = listOfNotNull(area, outline?.description).joinToString(". ")
     DrawingCanvas(
         state = state,
         modifier = Modifier
@@ -151,6 +155,7 @@ private fun Page(
             .background(MaterialTheme.colorScheme.surfaceContainer)
             .semantics { contentDescription = description },
         pen = pen,
+        outline = outline,
     )
     overlay()
 }

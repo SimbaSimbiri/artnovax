@@ -69,7 +69,12 @@ sealed interface Route {
 
     /** For the cover when [stepId] is null. */
     @Serializable
-    data class EditorMedia(val sessionId: String, val stepId: String?, val isPicture: Boolean) : Route
+    data class EditorMedia(
+        val sessionId: String,
+        val stepId: String?,
+        val isPicture: Boolean,
+        val isOutline: Boolean = false,
+    ) : Route
 
     @Serializable
     data class SendReport(val sessionId: String) : Route

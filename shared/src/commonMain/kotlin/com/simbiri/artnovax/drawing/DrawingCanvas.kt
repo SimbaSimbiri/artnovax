@@ -41,6 +41,7 @@ fun DrawingCanvas(
     state: DrawingState,
     modifier: Modifier = Modifier,
     pen: Pen = availablePens.first(),
+    outline: Outline? = null,
 ) {
     val liveLayer = rememberLiveLayer(pen)
 
@@ -65,6 +66,8 @@ fun DrawingCanvas(
                 .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                 .drawBehind { state.draw(drawContext.canvas) },
         )
+        // A stroke that is just being drawn may cover the lines until it is finished.
+        if (outline != null) Box(Modifier.fillMaxSize().drawBehind { outline.draw(this, state.pageArea()) })
         liveLayer?.Content(Modifier.fillMaxSize())
     }
 }

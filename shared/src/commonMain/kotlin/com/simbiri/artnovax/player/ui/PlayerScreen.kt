@@ -1,12 +1,5 @@
 package com.simbiri.artnovax.player.ui
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.keyframes
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,11 +13,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
@@ -47,29 +38,32 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.simbiri.artnovax.breathing.BreathingAnimation
+import com.simbiri.artnovax.breathing.BreathingGuide
 import com.simbiri.artnovax.catalog.Activity
 import com.simbiri.artnovax.catalog.SessionStep
+import com.simbiri.artnovax.catalog.ui.Loading
 import com.simbiri.artnovax.drawing.DrawingBoard
 import com.simbiri.artnovax.focus.FocusChoices
 import com.simbiri.artnovax.focus.FocusRepository
 import com.simbiri.artnovax.focus.KeepFocus
+import com.simbiri.artnovax.media.FloatingPicture
+import com.simbiri.artnovax.media.LoadingFailed
 import com.simbiri.artnovax.media.MediaOwner
+import com.simbiri.artnovax.media.ShowPictureButton
 import com.simbiri.artnovax.media.StepMedia
+import com.simbiri.artnovax.media.rememberOutline
+import com.simbiri.artnovax.media.rememberPictureWindowState
 import com.simbiri.artnovax.player.Run
 import com.simbiri.artnovax.player.RunStage
 import com.simbiri.artnovax.resources.*
@@ -192,6 +186,7 @@ private fun ColumnScope.StepStage(
     focusChoices: @Composable () -> Unit,
 ) {
     val video = rememberStepVideoState(step.video)
+    val picture = rememberPictureWindowState(step.assets.find { it.isPicture && !it.isOutline })
 
     if (model.isPaused) {
         Centered(Modifier.weight(1f)) {
@@ -209,6 +204,8 @@ private fun ColumnScope.StepStage(
     if (step.activity.isDrawn) {
         // The drawing gets all the room that is left.
         val drawing = model.drawing ?: return Spacer(Modifier.weight(1f))
+        val owner = MediaOwner(run.session.id)
+        val outline = rememberOutline(owner, step.assets.find { it.isOutline })
         DrawingBoard(
             state = drawing,
             modifier = Modifier.weight(1f),
@@ -217,11 +214,17 @@ private fun ColumnScope.StepStage(
                     Title(step.title)
                     Text(step.instructions, style = MaterialTheme.typography.bodyLarge)
                     video?.let { WatchButton(it) }
-                    StepMedia(MediaOwner(run.session.id), step.assets, isCompact = true)
+                    picture?.let { ShowPictureButton(it) }
+                    StepMedia(owner, step.assets.filter { it.isAudio })
+                    if (outline != null && outline.value == null && outline.loading != Loading.RUNNING) LoadingFailed(outline)
                 }
             },
             footer = buttons,
-            overlay = { video?.let { FloatingVideo(it) } },
+            overlay = {
+                picture?.let { FloatingPicture(owner, it) }
+                video?.let { FloatingVideo(it) }
+            },
+            outline = outline?.value,
         )
         return
     }
@@ -232,7 +235,7 @@ private fun ColumnScope.StepStage(
         video?.let { StepVideo(it) }
         StepMedia(MediaOwner(run.session.id), step.assets)
         when {
-            step.activity == Activity.BREATHING -> BreathingGuide()
+            step.activity == Activity.BREATHING -> BreathingAnimation(step.breathing ?: BreathingGuide.CALM)
             step.activity.isWritten -> {
                 WritingField(model.text, Res.string.write_here)
                 Hint(Res.string.writing_stays_here)
@@ -300,51 +303,6 @@ private fun Done(
     }
     if (run.session.steps.any { it.activity.isDrawn }) Hint(Res.string.drawings_stay_here)
     Button(onClick = onClose) { Text(stringResource(Res.string.done)) }
-}
-
-/** Four seconds in and six out, which is slow but needs no holding. */
-@Composable
-private fun BreathingGuide() {
-    val transition = rememberInfiniteTransition()
-    val size by transition.animateFloat(
-        initialValue = SMALL,
-        targetValue = SMALL,
-        animationSpec = infiniteRepeatable(
-            animation = keyframes {
-                durationMillis = IN_MILLIS + OUT_MILLIS
-                SMALL at 0 using FastOutSlowInEasing
-                1f at IN_MILLIS using FastOutSlowInEasing
-            },
-            repeatMode = RepeatMode.Restart,
-        ),
-    )
-    val progress by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = keyframes {
-                durationMillis = IN_MILLIS + OUT_MILLIS
-                0f at 0
-                0f at IN_MILLIS - 1
-                1f at IN_MILLIS
-            },
-        ),
-    )
-    val isBreathingIn by remember { derivedStateOf { progress < 0.5f } }
-
-    Box(Modifier.fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
-        Box(
-            Modifier.size(240.dp)
-                .graphicsLayer { scaleX = size; scaleY = size }
-                .background(MaterialTheme.colorScheme.primaryContainer, CircleShape)
-        )
-        Text(
-            text = stringResource(if (isBreathingIn) Res.string.breathe_in else Res.string.breathe_out),
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onPrimaryContainer,
-        )
-    }
 }
 
 /** Words instead of numbers or faces, which people read differently. */
@@ -430,6 +388,3 @@ internal val RATINGS = listOf(
     Res.string.rating_1, Res.string.rating_2, Res.string.rating_3, Res.string.rating_4, Res.string.rating_5,
 )
 private const val LOW_MOOD = 2
-private const val SMALL = 0.55f
-private const val IN_MILLIS = 4_000
-private const val OUT_MILLIS = 6_000

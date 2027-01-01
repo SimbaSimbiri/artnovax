@@ -31,6 +31,7 @@ import com.simbiri.artnovax.account.ui.FormMessage
 import com.simbiri.artnovax.account.ui.FormScreen
 import com.simbiri.artnovax.account.ui.FormText
 import com.simbiri.artnovax.account.ui.SubmitButton
+import com.simbiri.artnovax.breathing.BreathingChoices
 import com.simbiri.artnovax.catalog.Caution
 import com.simbiri.artnovax.catalog.Intensity
 import com.simbiri.artnovax.catalog.ui.Loading
@@ -104,6 +105,10 @@ fun StepScreen(
     )
     SectionTitle(Res.string.editor_activity)
     Chips(ACTIVITY_CHOICES, isChosen = { it.name == model.activity }, { it.label }, model::choose, isSingle = true)
+    if (model.isBreathing) {
+        SectionTitle(Res.string.breathing_rhythm)
+        BreathingChoices(model.breathing) { model.breathing = it }
+    }
 
     EditorField(
         state = model.instructions,

@@ -38,6 +38,7 @@ fun NavGraphBuilder.editorScreens(
             onAddStep = { navController.navigate(Route.EditorStep(id)) },
             onEditStep = { navController.navigate(Route.EditorStep(id, it.id)) },
             onAddMedia = { step, kind -> navController.navigate(Route.EditorMedia(id, step?.id, isPicture = kind == MediaKind.PICTURE)) },
+            onAddOutline = { navController.navigate(Route.EditorMedia(id, it.id, isPicture = true, isOutline = true)) },
             onRevised = { navController.openInstead(it) },
             onBack = { navController.popBackStack() },
         )
@@ -47,7 +48,7 @@ fun NavGraphBuilder.editorScreens(
         AddMediaScreen(
             model = viewModel {
                 val kind = if (route.isPicture) MediaKind.PICTURE else MediaKind.AUDIO
-                AddMediaViewModel(media, route.sessionId, route.stepId, kind)
+                AddMediaViewModel(media, route.sessionId, route.stepId, kind, route.isOutline)
             },
             isCover = route.stepId == null,
             onSaved = { navController.popBackStack() },

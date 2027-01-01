@@ -1,6 +1,7 @@
 package com.simbiri.artnovax.editor
 
 import com.simbiri.artnovax.account.AccountRepository
+import com.simbiri.artnovax.breathing.BreathingGuide
 import com.simbiri.artnovax.media.MediaFile
 import com.simbiri.artnovax.media.MediaRepository
 import com.simbiri.artnovax.network.ApiClient
@@ -110,10 +111,11 @@ class EditorRepository(
         val isSkippable: Boolean,
         val isRepeatable: Boolean,
         val videoUrl: String?,
+        val breathing: BreathingGuide?,
     ) {
         constructor(position: Int, step: StepContent) : this(
             position, step.title, step.goal, step.instructions, step.whyThisHelps, step.modality,
-            step.estimatedDurationSeconds, step.isSkippable, step.isRepeatable, step.videoUrl,
+            step.estimatedDurationSeconds, step.isSkippable, step.isRepeatable, step.videoUrl, step.breathing,
         )
     }
 

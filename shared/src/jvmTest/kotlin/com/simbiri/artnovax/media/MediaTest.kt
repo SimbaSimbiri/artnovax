@@ -16,6 +16,7 @@ import com.simbiri.artnovax.App
 import com.simbiri.artnovax.account.FakeServer
 import com.simbiri.artnovax.account.FakeSession
 import com.simbiri.artnovax.account.MemorySessionStore
+import com.simbiri.artnovax.network.ApiClient
 import com.simbiri.artnovax.network.ApiError
 import com.simbiri.artnovax.network.ApiResult
 import com.simbiri.artnovax.runUiTest
@@ -47,7 +48,7 @@ class MediaTest {
 
     @Test
     fun `files are loaded once, checked, and cleaned up`() = runBlocking {
-        val media = server.services(folder = folder.path).media
+        val media = repository()
         val owner = MediaOwner("1")
         val file = server.storage.put(recording("mp3"), "audio/mpeg")
         server.sessions = listOf(FakeSession("1", "Calm", listOf("FOCUS"), stepMedia = listOf(file)))
@@ -61,17 +62,26 @@ class MediaTest {
 
         // A name must never lead out of the folder.
         assertIs<ApiResult.Failure>(media.load(owner, file.copy(sha256 = "../../secret")))
-        media.clean(setOf(file.sha256))
-        assertTrue(File(path).exists())
+        // The cleaning at the start must not take away what is already shown.
         media.clean(emptySet())
+        assertTrue(File(path).exists())
+        assertEquals(setOf(file.sha256), media.kept.value)
+
+        val later = repository()
+        later.clean(setOf(file.sha256))
+        assertTrue(File(path).exists())
+        later.clean(emptySet())
         assertTrue(!File(path).exists())
-        assertEquals(ApiResult.Failure(ApiError.Offline), media.load(owner, file))
+        assertEquals(ApiResult.Failure(ApiError.Offline), later.load(owner, file))
 
         server.isOffline = false
         server.storage.files[file.id] = FakeStorage.Stored(ByteArray(file.sizeBytes.toInt()), "audio/mpeg")
-        assertEquals(ApiResult.Failure(ApiError.Server), media.load(owner, file))
-        assertEquals(emptySet(), media.kept.value)
+        assertEquals(ApiResult.Failure(ApiError.Server), later.load(owner, file))
+        assertEquals(emptySet(), later.kept.value)
     }
+
+    /** Without the rest of the app, which cleans up in the background when it starts. */
+    private fun repository() = MediaRepository(ApiClient(server.engine), server.services().accounts, folder.path)
 
     @Test
     fun `pictures are made smaller, turned, and lose their details`() {
@@ -164,6 +174,35 @@ class MediaTest {
     }
 
     @Test
+    fun `a photo becomes an outline that users paint in`() {
+        server.userType = "PSYCHOLOGIST"
+        val draft = server.editor.session("Quiet lines", steps = 1)
+        runApp {
+            press("Me"); press("Create sessions"); press("Quiet lines", isExact = false)
+            press("Add an outline")
+            chosen = folder.resolve("a.png").apply { writeBytes(picture(400, 200, EncodedImageFormat.PNG)) }
+            press("Choose a file")
+            waitForText("Ready: 0.1 MB")
+            waitForText("How many lines?")
+            type("What can be seen?", "A calm lake")
+            press("Upload")
+            waitForText("Replace the outline")
+            waitForText("Replace the picture")
+        }
+        val assets = server.editor.sessions.single().steps.single().assets
+        assertEquals(mapOf("OUTLINE" to "image/png", "PRIMARY_MEDIA" to "image/jpeg"), assets.associate { it.role to it.mimeType })
+        assertEquals(setOf<String?>("A calm lake"), assets.map { it.altText }.toSet())
+
+        server.sessions = listOf(FakeSession(draft.id, "Quiet lines", listOf("FOCUS"), steps = listOf("PAINTING"), stepMedia = assets))
+        runApp {
+            press("Sessions"); press("Quiet lines", isExact = false)
+            press("Start"); press("Begin")
+            waitForPicture("Drawing area. A calm lake")
+            waitForPicture("A calm lake")
+        }
+    }
+
+    @Test
     fun `a session with media works offline once it was kept`() {
         val cover = server.storage.put(picture(200, 100, EncodedImageFormat.JPEG), "image/jpeg", altText = "A lake")
         val example = server.storage.put(picture(100, 100, EncodedImageFormat.JPEG), "image/jpeg", altText = "A spiral")
@@ -190,10 +229,13 @@ class MediaTest {
             // Computers without speakers cannot play anything.
             waitUntil(timeoutMillis = 20_000) { has(hasText("Stop for now")) || has(hasText("This device cannot play the recording.")) }
 
+            // It floats over the page from the start.
             press("Next")
+            waitForPicture("A spiral")
+            onNode(hasContentDescription("Hide the picture")).performClick()
+            waitUntil { !has(hasContentDescription("A spiral")) }
             press("Show the picture")
             waitForPicture("A spiral")
-            press("Close")
         }
     }
 
