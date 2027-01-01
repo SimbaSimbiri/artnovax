@@ -31,6 +31,8 @@ class MediaRepository(
 
     /** One download after the other, so that nothing is loaded twice. */
     private val loading = Mutex()
+    /** Hashes that were asked for since the app started. Only used while [loading] is locked. */
+    private val inUse = mutableSetOf<String>()
     private val mutableKept = MutableStateFlow<Set<String>>(emptySet())
 
     /** The hashes of all files on this device. */
@@ -44,6 +46,7 @@ class MediaRepository(
         if (!HASH.matches(file.sha256)) return ApiResult.Failure(ApiError.Server)
 
         return loading.withLock {
+            inUse += file.sha256
             val path = "$folder/${file.sha256}"
             if (withContext(Dispatchers.Default) { sizeOf(path) } == file.sizeBytes) {
                 mutableKept.update { it + file.sha256 }
@@ -70,14 +73,18 @@ class MediaRepository(
         return ApiResult.Success(Unit)
     }
 
-    /** Deletes everything that does not belong to the [used] hashes. */
+    /**
+     * Deletes everything that does not belong to the [used] hashes. Keeps what
+     * was loaded since the app started, because a screen may be showing it.
+     */
     suspend fun clean(
         used: Set<String>,
     ) = loading.withLock {
         withContext(Dispatchers.Default) {
+            val needed = used + inUse
             val names = attempt { SystemFileSystem.list(Path(folder)).map { it.name } }.orEmpty()
-            names.filter { it !in used }.forEach { attempt { SystemFileSystem.delete(Path(folder, it)) } }
-            mutableKept.value = names.filterTo(mutableSetOf()) { it in used }
+            names.filter { it !in needed }.forEach { attempt { SystemFileSystem.delete(Path(folder, it)) } }
+            mutableKept.value = names.filterTo(mutableSetOf()) { it in needed }
         }
     }
 

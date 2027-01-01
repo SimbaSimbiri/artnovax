@@ -16,6 +16,7 @@ import com.simbiri.artnovax.App
 import com.simbiri.artnovax.account.FakeServer
 import com.simbiri.artnovax.account.FakeSession
 import com.simbiri.artnovax.account.MemorySessionStore
+import com.simbiri.artnovax.network.ApiClient
 import com.simbiri.artnovax.network.ApiError
 import com.simbiri.artnovax.network.ApiResult
 import com.simbiri.artnovax.runUiTest
@@ -47,7 +48,7 @@ class MediaTest {
 
     @Test
     fun `files are loaded once, checked, and cleaned up`() = runBlocking {
-        val media = server.services(folder = folder.path).media
+        val media = repository()
         val owner = MediaOwner("1")
         val file = server.storage.put(recording("mp3"), "audio/mpeg")
         server.sessions = listOf(FakeSession("1", "Calm", listOf("FOCUS"), stepMedia = listOf(file)))
@@ -61,17 +62,26 @@ class MediaTest {
 
         // A name must never lead out of the folder.
         assertIs<ApiResult.Failure>(media.load(owner, file.copy(sha256 = "../../secret")))
-        media.clean(setOf(file.sha256))
-        assertTrue(File(path).exists())
+        // The cleaning at the start must not take away what is already shown.
         media.clean(emptySet())
+        assertTrue(File(path).exists())
+        assertEquals(setOf(file.sha256), media.kept.value)
+
+        val later = repository()
+        later.clean(setOf(file.sha256))
+        assertTrue(File(path).exists())
+        later.clean(emptySet())
         assertTrue(!File(path).exists())
-        assertEquals(ApiResult.Failure(ApiError.Offline), media.load(owner, file))
+        assertEquals(ApiResult.Failure(ApiError.Offline), later.load(owner, file))
 
         server.isOffline = false
         server.storage.files[file.id] = FakeStorage.Stored(ByteArray(file.sizeBytes.toInt()), "audio/mpeg")
-        assertEquals(ApiResult.Failure(ApiError.Server), media.load(owner, file))
-        assertEquals(emptySet(), media.kept.value)
+        assertEquals(ApiResult.Failure(ApiError.Server), later.load(owner, file))
+        assertEquals(emptySet(), later.kept.value)
     }
+
+    /** Without the rest of the app, which cleans up in the background when it starts. */
+    private fun repository() = MediaRepository(ApiClient(server.engine), server.services().accounts, folder.path)
 
     @Test
     fun `pictures are made smaller, turned, and lose their details`() {
